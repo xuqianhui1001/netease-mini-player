@@ -1,15 +1,11 @@
 // 英文文案表：键 = 源码里的中文原文（`tr('…')` / `trArgs('…')` 的第一个参数）。
 //
-// 纪律（改这个文件前先读 lib/src/i18n/i18n.dart 的头注释）:
-//   · 键必须与源码里的中文**逐字一致**（含标点/空格/全角符号），插值位置写成 `{0}`、`{1}`；
-//   · 值里的 `|` 只用作「单数|复数」分隔（键必须带 `{0}`）:
-//     `'{0} 首'` → `'{0} song|{0} songs'`；
-//   · 漏掉的键会回落成中文，不会崩: `test/i18n_coverage_test.dart` 机械守着
-//     （源码里每个中文键都要在本表或白名单里，表里也不许留死键）。
-//   · 这张表由人工翻译维护，**不要**改着改着把中文改成英文（键是中文，改了等于删键）。
+// 复数格式：有 {0} 的键可译成「单数|复数」，如 '{0} song|{0} songs'。
+// 语言选择见 i18n.dart，键覆盖由 test/i18n_coverage_test.dart 检查。
 
 /// 中文原文 → 英文文案。
 const Map<String, String> kEnStrings = <String, String>{
+  '简化开发文档和发布前检查，播放器功能不变': 'Simplified the developer documentation and pre-release checks. Player features are unchanged.',
   '修复 GitHub 限流时检查更新可能找不到新版本的问题': 'Fixed an issue where the update check could miss new releases when GitHub rate-limited requests.',
   '对可播歌曲选择「下一首播放」时，会替换队列里同一首歌的旧灰色记录': 'Play Next replaces an outdated unavailable entry for the same track in the queue.',
   '更新说明可以滚动读完，不再截断长文或表情符号': 'Scroll through the full release notes without cutting off long text or emoji.',

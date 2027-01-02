@@ -1,19 +1,10 @@
 import 'update_checker.dart' show compareVersions;
 import 'i18n/i18n.dart';
 
-/// 版本特性公告(给用户看的「这次更新带来了什么」)。
-///
-/// 为什么不用 GitHub release 正文: 那里是提交流水(commit 标题, 面向开发者、中英
-/// 混杂, 一条修复可能拆成三行)。公告是产品语言, 所以单独维护在这里, key 与 tag
-/// 同名(`vX.Y.Z`), 值是每行一条的用户可感知变化。
-///
-/// 关于页的更新日志与两个更新弹窗共用这一份数据:
-/// - 关于 → 更新日志: 按版本倒序展示, 不依赖网络;
-/// - 发现新版本弹窗(`update_dialog.dart`): 列出**当前版本之后**的所有公告条目;
-/// - 更新后首次启动弹窗: 只列当前版本这一条(见 `home/startup.dart`)。
-///
-/// 发版时在表头补上新版本和对应英文, release_notes_test 会检查当前版本。
+/// 离线更新日志与更新弹窗共用的用户公告，按标签查找。
+/// GitHub Release 正文另含面向开发者的提交记录。
 Map<String, List<String>> get kReleaseHighlights => <String, List<String>>{
+  'v0.66.4': <String>[tr('简化开发文档和发布前检查，播放器功能不变')],
   'v0.66.3': <String>[tr('修复 GitHub 限流时检查更新可能找不到新版本的问题')],
   'v0.66.2': <String>[
     tr('对可播歌曲选择「下一首播放」时，会替换队列里同一首歌的旧灰色记录'),
