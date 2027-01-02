@@ -4,6 +4,7 @@ import 'i18n/i18n.dart';
 /// 离线更新日志与更新弹窗共用的用户公告，按标签查找。
 /// GitHub Release 正文另含面向开发者的提交记录。
 Map<String, List<String>> get kReleaseHighlights => <String, List<String>>{
+  'v0.66.5': <String>[tr('修复更换 Flutter 安装目录后构建脚本仍使用旧路径的问题，播放器功能不变')],
   'v0.66.4': <String>[tr('简化开发文档和发布前检查，播放器功能不变')],
   'v0.66.3': <String>[tr('修复 GitHub 限流时检查更新可能找不到新版本的问题')],
   'v0.66.2': <String>[

@@ -5,6 +5,7 @@
 
 /// 中文原文 → 英文文案。
 const Map<String, String> kEnStrings = <String, String>{
+  '修复更换 Flutter 安装目录后构建脚本仍使用旧路径的问题，播放器功能不变': 'Fixed build scripts that used an outdated path after moving the Flutter SDK. Player features are unchanged.',
   '简化开发文档和发布前检查，播放器功能不变': 'Simplified the developer documentation and pre-release checks. Player features are unchanged.',
   '修复 GitHub 限流时检查更新可能找不到新版本的问题': 'Fixed an issue where the update check could miss new releases when GitHub rate-limited requests.',
   '对可播歌曲选择「下一首播放」时，会替换队列里同一首歌的旧灰色记录': 'Play Next replaces an outdated unavailable entry for the same track in the queue.',
