@@ -1,68 +1,5 @@
 #!/usr/bin/env bash
-# CI 门禁与版本解析的**唯一实现**: 本地 tools/ci.sh、GitHub ci.yml / release.yml 都只调这里。
-#
-# 为什么集中(2026-11-16 平台审计 P-13/P-14): 同一个 `flutter test` 在四处手抄, 口径已经漂了
-# —— release.yml 用 --exclude-tags 'network || golden', 比 CI 弱一层(发出去的包没跑 golden
-# 视觉回归); token 门与 write-guard 只在本地 ci.sh 里, GitHub CI 根本没跑。集中之后:
-# 改一处 = 四边同步, 各处差异只剩"跑哪些子命令"。
-#
-# 用法:
-#   tools/ci-gates.sh list                 # 列出所有子命令
-#   tools/ci-gates.sh version              # 从 ui/pubspec.yaml 的 version: X.Y.Z+N 取 X.Y.Z
-#   tools/ci-gates.sh check-version <tag>  # tag / pubspec / kAppVersion 三者一致(否则退出 1)
-#   tools/ci-gates.sh rust-lint            # cargo fmt --check + clippy -D warnings(workspace 全量, 含 ncm-plugin)
-#   tools/ci-gates.sh rust-test            # workspace 单测(只排除 vendor 的联网 smoke)
-#   tools/ci-gates.sh dart-format          # dart format --output=none --set-exit-if-changed lib test
-#   tools/ci-gates.sh dart-analyze         # dart analyze(不用 flutter analyze, 见下)
-#   tools/ci-gates.sh write-guard          # 测试隔离 + 写接口接线（含正反例）
-#   tools/ci-gates.sh lock-poison          # tools/check-lock-poison.sh(生产代码里禁 lock().unwrap())
-#   tools/ci-gates.sh tokens               # tools/check-tokens.sh --strict
-#   tools/ci-gates.sh icons                # tools/gen-icon.py --check(应用图标产物必须可由脚本复现)
-#   tools/ci-gates.sh icons-pixels         # 同上但只比尺寸+像素(CI 口径: runner 的 zlib 可能不同)
-#   (虚拟屏统一走 ~/bin/vscreen: 桌面 GUI 腿用 `ncm-ui`(sway), 窗口几何腿用 `geom-ci`(无 WM 裸 X))
-#   tools/ci-gates.sh row-padding          # tools/check-row-padding.sh --strict(行留白只许用具名口径)
-#   tools/ci-gates.sh sheet-entry          # tools/check-sheet-entry.sh(浮层只许经 app_sheet.dart 入口)
-#   tools/ci-gates.sh global-slots         # tools/check-global-slots.sh(全局槽位只许声明方/home_wiring 写)
-#   tools/ci-gates.sh static-invariants    # tools/check-static-invariants.sh(三条只读 grep 级判据:
-#                                          # R1 static 遮蔽 / R2 maximize 只在 first_frame_cb /
-#                                          # R3 split-per-abi 口径; 每类都只在"对的机器"上才暴露, 只读≈1s)
-#   tools/ci-gates.sh i18n-live            # tools/check-i18n-live.py(界面文案不许被顶层/static final
-#                                          # 缓存 tr()/trArgs(): 切语言后文案必须跟着变; 只读≈1s)
-#   tools/ci-gates.sh docs                 # tools/check-docs.sh(docs/** 与根 *.md 的相对链接死链 + docs 根索引覆盖)
-#   tools/ci-gates.sh golden-line          # tools/golden-line.py check(最优线: 接线完整性 + 回归棘轮; 只读≈2s)
-#   tools/ci-gates.sh flutter-test         # Linux 先构建 ncm_ffi；flutter test --exclude-tags network(**含 golden**)
-#   tools/ci-gates.sh android-unit         # JVM 单测 + 编译 Kotlin 真机用例（不连接设备、不运行真机用例）
-#   tools/ci-gates.sh android-instrumented # 真机测试，目标离线则 SKIP。
-#   tools/ci-gates.sh android-lint         # :app:lintDebug(AGP 自带 lint; 已 0 error, 在 verify 里)
-#   tools/ci-gates.sh desktop-smoke        # 桌面无头冒烟(headless sway = vscreen profile `ncm-ui` + dbus;
-#                                          # 没 bundle / 缺 vscreen 或工具就 SKIP 退 0)
-#                                          # 含**交互级断言**(X11 注入焦点/按键/点击/改尺寸后断言存活+窗口属性不变,
-#                                          # 见 tools/smoke-desktop-headless 头注释), 本机约 **60s**
-#                                          # (vs 只有启动/单实例/信号时的 45s; 交互段 +15s)
-#   tools/ci-gates.sh apple-test [--required] # Darwin 增量: Rust 共享测试 + 宿主与真实 dylib 离线测试，不替代 Linux golden
-#   tools/ci-gates.sh apple-ffi [--required] # Apple FFI 真编(仅 macOS + Xcode SDK, 不进 verify):
-#                                          # ruby podspec 夹具 → macOS 12 arm64 / iOS 15 arm64(device+sim)
-#                                          # 逐 SDK rustup target add + cargo build + lipo/nm 验产物;
-#                                          # 非 Darwin 默认明确 SKIP(退 0), --required 或 Darwin 缺工具必失败
-#   tools/ci-gates.sh apple-host [--required] [ios-device|ios-simulator|macos ...] # 无签名 Apple Runner 构建(仅 macOS + Flutter/Xcode/Pods, 不进 verify):
-#                                          # 缺省跑三条 flutter build(ios --no-codesign / ios --simulator --debug / macos --debug),
-#                                          # 每条都验实际 Pod 静态库与最终 app 二进制的架构和 FRB 符号(force_load 真链接);
-#                                          # 非 Darwin 默认明确 SKIP(退 0), --required 或 Darwin 缺工具必失败
-#   tools/ci-gates.sh apple-native [--required] <ios-simulator|macos> # Debug RunnerTests，核验本轮 xcresult（不进 verify）
-#   tools/ci-gates.sh apple-smoke [--required] [macos|ios-simulator ...] # Apple 启动/目录重启冒烟(仅 macOS, 不进 verify):
-#                                          # 用 integration_test/apple_startup_smoke.dart 测试入口冷启动两次,
-#                                          # 校验真实 RustLib.init/FRB hash/rust.init/沙盒可写/设备标识复用;
-#                                          # 非 Darwin 默认明确 SKIP(退 0), --required 或 Darwin 失败必非零
-#   tools/ci-gates.sh apple-release-gate --platform ios|macos|all --tag <vX.Y.Z> --sha <40hex> --approved-sha <40hex> [--env-authorized-ios 1|0] [--env-authorized-macos 1|0] [--m3-ios pass|missing] [--m3-macos pass|missing] [--credentials-ios present|missing] [--credentials-macos present|missing]
-#                                          # 只读发布就绪判定, 默认 deny; 缺授权/M3/凭据或 SHA/版本不符固定原因拒绝,
-#                                          # 不构建、不签名、不上传、不读取密钥(不进 verify)
-#   tools/ci-gates.sh verify               # 全部离线门(rust-lint/rust-test + dart 四道(含 golden-line)
-#                                          # + 七道 checker + flutter-test + android-unit + android-lint);
-#                                          # 带 NCM_INSTRUMENTED=1 时额外跑 android-instrumented
-#
-# 测试只排除 network，保留 golden。静态检查用 dart analyze。
-# 版本号取自 ui/pubspec.yaml，tools/bump-version.sh 同步 kAppVersion。
-# Android 用 AGP 自带的 :app:lintDebug 和 :app:testDebugUnitTest。
+# 本地、CI 和 Release 共用。用 list 查看子命令，verify 运行离线检查。
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -192,11 +129,9 @@ cmd_i18n_live() {
   python3 "$ROOT/tools/check-i18n-live.py" "$@"
 }
 
-# 文档门: docs/**/*.md + 仓库根所有 *.md 的相对链接死链, 以及 docs/ 根文件的索引覆盖
-# 存量豁免见 tools/docs-gate-allowlist.txt。
 cmd_docs() {
-  echo "+ bash tools/check-docs.sh"
-  bash "$ROOT/tools/check-docs.sh"
+  run python3 "$ROOT/tools/test_docs.py"
+  run bash "$ROOT/tools/check-docs.sh" "$@"
 }
 
 cmd_row_padding() {
@@ -593,42 +528,54 @@ cmd_verify() {
   echo "ALL GATES OK"
 }
 
+# 从实际分发分支读取命令名；行尾注释只补参数和用途。
+cmd_list() {
+  awk '
+    /^case "\$sub" in$/ { dispatch = 1; next }
+    /^esac$/ { dispatch = 0 }
+    dispatch && /^[[:space:]]*[a-z][a-z0-9|-]*\)/ {
+      name = $1
+      sub(/[|)].*/, "", name)
+      help = index($0, "# ")
+      print "  " name (help ? " " substr($0, help + 2) : "")
+    }
+  ' "$ROOT/tools/ci-gates.sh"
+}
+
 sub=${1:-}
 [ $# -gt 0 ] && shift
 case "$sub" in
-  version)       cmd_version ;;
-  check-version) cmd_check_version "$@" ;;
-  rust-lint)     cmd_rust_lint ;;
-  rust-test)     cmd_rust_test ;;
-  dart-format)   cmd_dart_format ;;
-  dart-analyze)  cmd_dart_analyze ;;
-  golden-line)   cmd_golden_line ;;
-  write-guard)   cmd_write_guard ;;
-  lock-poison)   cmd_lock_poison ;;
-  tokens)        cmd_tokens ;;
-  icons)         cmd_icons ;;
-  icons-pixels)  cmd_icons_pixels ;;
-  row-padding)   cmd_row_padding ;;
-  sheet-entry)   cmd_sheet_entry ;;
-  global-slots)  cmd_global_slots ;;
-  static-invariants) cmd_static_invariants ;;
-  i18n-live)     cmd_i18n_live ;;
-  docs|doc)      cmd_docs ;;
-  flutter-test)  cmd_flutter_test "$@" ;;
-  android-unit)  cmd_android_unit ;;
-  android-instrumented) cmd_android_instrumented "$@" ;;
-  desktop-smoke) cmd_desktop_smoke ;;
-  apple-ffi)     cmd_apple_ffi "$@" ;;
-  apple-test)    cmd_apple_test "$@" ;;
-  apple-host)    cmd_apple_host "$@" ;;
-  apple-native)  bash "$ROOT/tools/apple-native.sh" "$@" ;;
-  apple-smoke)   cmd_apple_smoke "$@" ;;
-  apple-release-gate) apple_release_gate "$@" ;;
-  android-lint)  cmd_android_lint ;;
-  verify)        cmd_verify ;;
-  list)
-    sed -n 's/^#   tools\/ci-gates.sh \(.*\)$/  \1/p' "$0"
-    ;;
+  version)       cmd_version ;;  # — 当前版本
+  check-version) cmd_check_version "$@" ;;  # <tag>  核对 tag、pubspec 和 kAppVersion
+  rust-lint)     cmd_rust_lint ;;  # — fmt + clippy
+  rust-test)     cmd_rust_test ;;  # — workspace 测试（排除 vendor 网络测试）
+  dart-format)   cmd_dart_format ;;  # — 检查 lib 和 test 格式
+  dart-analyze)  cmd_dart_analyze ;;  # — Dart 静态分析
+  golden-line)   cmd_golden_line ;;  # — 检查接线和回归基线
+  write-guard)   cmd_write_guard ;;  # — 写接口接线和测试隔离
+  lock-poison)   cmd_lock_poison ;;  # — 生产代码锁错误处理
+  tokens)        cmd_tokens ;;  # — 设计 token
+  icons)         cmd_icons ;;  # — 按字节复核生成图标
+  icons-pixels)  cmd_icons_pixels ;;  # — 按尺寸和像素复核图标
+  row-padding)   cmd_row_padding ;;  # — 行留白
+  sheet-entry)   cmd_sheet_entry ;;  # — 弹层入口
+  global-slots)  cmd_global_slots ;;  # — 全局状态写入
+  static-invariants) cmd_static_invariants ;;  # — 跨端静态不变量
+  i18n-live)     cmd_i18n_live ;;  # — 切换语言时文案能否刷新
+  docs|doc)      cmd_docs "$@" ;;  # [--fix-index]  Markdown 相对链接；可预览索引行
+  flutter-test)  cmd_flutter_test "$@" ;;  # [参数…]  离线测试含 golden，Linux 自动构建 FFI
+  android-unit)  cmd_android_unit ;;  # — JVM 单测和真机用例编译
+  android-instrumented) cmd_android_instrumented "$@" ;;  # [参数…]  Android 真机测试
+  desktop-smoke) cmd_desktop_smoke ;;  # — 桌面无头冒烟
+  apple-ffi)     cmd_apple_ffi "$@" ;;  # [--required]  Apple 静态库与导出符号
+  apple-test)    cmd_apple_test "$@" ;;  # [--required]  Darwin 共享测试
+  apple-host)    cmd_apple_host "$@" ;;  # [--required] [ios-device|ios-simulator|macos ...]  无签名构建
+  apple-native)  bash "$ROOT/tools/apple-native.sh" "$@" ;;  # [--required] <ios-simulator|macos>  RunnerTests
+  apple-smoke)   cmd_apple_smoke "$@" ;;  # [--required] [ios-simulator|macos ...]  冷启动
+  apple-release-gate) apple_release_gate "$@" ;;  # --platform ios|macos|all --tag <tag> --sha <sha> --approved-sha <sha> [证据参数]  只读就绪判定
+  android-lint)  cmd_android_lint ;;  # — Android lint
+  verify)        cmd_verify ;;  # — 离线全量检查；真机和桌面冒烟按环境开关启用
+  list)          cmd_list ;;  # — 列出检查和命令
   *)
     echo "用法: $0 <子命令>; 子命令见 $0 list" >&2
     exit 2

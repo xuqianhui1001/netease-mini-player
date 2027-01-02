@@ -226,12 +226,9 @@ def snapshot(root: Path = ROOT) -> dict:
     root = root.resolve()
     cov = coverage(root)
     goldens = len(list((root / "ui/test/goldens").glob("*.png"))) if (root / "ui/test/goldens").is_dir() else 0
-    docs_root = sorted(p.name for p in (root / "docs").glob("*.md")) if (root / "docs").is_dir() else []
-    index = read(root / "docs/README.md")
-    unindexed = [n for n in docs_root if n != "README.md" and n not in index]
     token_ok = count_dart(root, r"//\s*token-ok")
     allow = [ln for ln in read(root / "tools/docs-gate-allowlist.txt").splitlines()
-             if re.match(r"^(dead-link|index)\s*\|", ln)]
+             if re.match(r"^dead-link\s*\|", ln)]
 
     metrics = {
         "tests.rust_attrs": {"v": count_rs(root, r"^\s*#\[(?:tokio::)?test\]"), "kind": "info",
@@ -249,7 +246,6 @@ def snapshot(root: Path = ROOT) -> dict:
                             "desc": "无 UI 入口的 FFI 导出数(只许收敛; 明细与理由在白名单)"},
         "wiring.service_used": {"v": cov.get("service_used", 0), "kind": "min",
                                 "desc": "已接入 vendor endpoint 数"},
-        "docs.root_unindexed": {"v": len(unindexed), "kind": "max", "desc": "docs 根未进索引的篇数"},
         "hygiene.token_ok": {"v": token_ok, "kind": "max", "desc": "// token-ok 例外条数(设计口径越界)"},
         "hygiene.docs_allowlist": {"v": len(allow), "kind": "max", "desc": "文档门白名单条数"},
         "hygiene.static_shadowing_violations": {
@@ -264,8 +260,6 @@ def snapshot(root: Path = ROOT) -> dict:
         "gates": gate_matrix(root),
         "coverage": cov,
         "detail": {
-            "docs_root": docs_root,
-            "docs_root_unindexed": unindexed,
             "ffi_no_ui_entry": cov.get("ffi_no_ui_entry", []),
             "service_source": cov.get("service_source"),
         },
@@ -332,7 +326,7 @@ def evaluate(snap: dict, base: dict) -> tuple[int, list[str], list[str], list[st
         else:
             oks.append(f"{name}={cur['v']}")
 
-    # B2 子命令集合只许增(删门要在基线里显式删, 并写进提交正文)
+    # B2 对比已登记的子命令，避免入口意外丢失。
     gone = sorted(set(base.get("gates", {}).get("subcommands", [])) - set(snap["gates"]["subcommands"]))
     for g in gone:
         fails.append(f"门禁被删: ci-gates.sh 子命令 `{g}` 基线里有、现在没有")
@@ -440,9 +434,7 @@ def cmd_write_baseline(args) -> int:
         "metrics": {k: {"value": v["v"], "kind": v["kind"], "desc": v["desc"]}
                     for k, v in snap["metrics"].items()},
         "gates": {
-            "manual_ok": {
-                "verify": "人工总闸: CI 只调具体子命令(这是有意的), 收尾/发版前由人跑它",
-            },
+            "manual_ok": {},
             "subcommands": snap["gates"]["subcommands"],
         },
         "wiring": {

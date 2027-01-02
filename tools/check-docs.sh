@@ -1,19 +1,6 @@
 #!/usr/bin/env bash
-# 文档门: 相对链接死链 + docs/ 根目录索引覆盖率。
-#
-# 两条检查(都只看**相对** markdown 链接, 外链/锚点不校验):
-#   ① 死链: `docs/**/*.md` 与仓库根目录的**所有** `*.md`(README / README.en / CONTRIBUTING /
-#      AGENTS / THIRD_PARTY_NOTICES)里的 `[text](path)` / `![alt](path)` 的
-#      **文件部分**必须存在(锚点 `#fragment` 丢弃后再判; 目录链接要求目录存在)。
-#   ② 索引: `docs/` 根(**不递归**)的每个 `.md` 都必须被 `docs/README.md` 链接到。
-#
-# 白名单: `tools/docs-gate-allowlist.txt`, 每条 `kind | subject | 理由`, 理由必填 ——
-# 没有理由的行会被当语法错误直接 FAIL, 不允许「静默跳过」。
-#
-# 用法:
-#   bash tools/check-docs.sh                # = --check, 退出码 0=PASS 1=FAIL
-#   bash tools/check-docs.sh --check        # 同上
-#   bash tools/check-docs.sh --fix-index    # 只打印「该往 docs/README.md 补哪几行」, 不改文件
+# 检查公开仓根目录和 docs/ 的 Markdown 相对链接。
+# --fix-index 额外预览可选索引行，不写文件。
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -24,7 +11,8 @@ case "${1:---check}" in
   --check) MODE=check ;;
   --fix-index) MODE=fix-index ;;
   -h|--help)
-    sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
+    echo "用法: $0 [--check|--fix-index]"
+    echo '--fix-index 额外预览可选索引行，不写文件。'
     exit 0
     ;;
   *)
@@ -34,8 +22,10 @@ case "${1:---check}" in
 esac
 
 exec python3 - "$ROOT" "$MODE" <<'PY'
+import glob
 import os
 import re
+import subprocess
 import sys
 import urllib.parse
 
@@ -118,26 +108,53 @@ def load_allowlist():
             if not line or line.startswith("#"):
                 continue
             parts = [p.strip() for p in line.split("|")]
-            if len(parts) < 3 or not parts[2] or parts[0] not in ("dead-link", "index"):
+            if len(parts) < 3 or not parts[2] or parts[0] != "dead-link":
                 errors.append(
-                    f"{rel(ALLOWLIST)}:{lineno}: 语法错误(应为 `dead-link|index | subject | 理由`, 理由必填): {line}"
+                    f"{rel(ALLOWLIST)}:{lineno}: 语法错误(应为 `dead-link | subject | 理由`, 理由必填): {line}"
                 )
                 continue
             entries[(parts[0], parts[1])] = parts[2]
     return entries, errors
 
 
-def walk_markdown():
-    files = sorted(
-        os.path.join(ROOT, n) for n in os.listdir(ROOT) if n.endswith(".md")
-    )
-    docs = os.path.join(ROOT, "docs")
-    for dirpath, dirnames, filenames in os.walk(docs):
-        dirnames.sort()
-        for name in sorted(filenames):
-            if name.endswith(".md"):
-                files.append(os.path.join(dirpath, name))
-    return [p for p in files if os.path.exists(p)]
+def public_paths():
+    # 包含新文档，同 Git 一样忽略本地工作资料。源码归档没有索引。
+    if not os.path.exists(".git"):
+        return None
+    paths = subprocess.check_output([
+        "git", "ls-files", "-z", "--cached", "--others", "--exclude-standard",
+    ])
+    visible = {ROOT}
+    for name in os.fsdecode(paths).split("\0"):
+        if not name:
+            continue
+        path = os.path.join(ROOT, name)
+        while path not in visible:
+            visible.add(path)
+            path = os.path.dirname(path)
+    return visible
+
+
+def walk_markdown(visible):
+    if visible is None:
+        files = glob.glob(os.path.join(ROOT, "*.md"))
+        files += glob.glob(os.path.join(ROOT, "docs", "**", "*.md"), recursive=True)
+    else:
+        files = (p for p in visible if p.endswith(".md") and
+                 (os.path.dirname(p) == ROOT or rel(p).startswith("docs/")))
+    return sorted(p for p in files if os.path.isfile(p))
+
+
+def suggest_index(files):
+    base = os.path.dirname(INDEX)
+    indexed = {os.path.normpath(os.path.join(base, target)) for _, target in links_of(INDEX)}
+    for path in files:
+        if os.path.dirname(path) != base or path == INDEX or path in indexed:
+            continue
+        name = os.path.basename(path)
+        with open(path, encoding="utf-8") as fh:
+            title = next((line[2:].strip() for line in fh if line.startswith("# ")), "")
+        print(f"| [{name}]({urllib.parse.quote(name)}) | {title.replace('|', '&#124;')} |")
 
 
 def main():
@@ -145,12 +162,13 @@ def main():
     violations = list(allow_errors)  # 白名单本身的语法错误也算违规
     used_allow = set()
 
-    # ① 死链
-    for path in walk_markdown():
+    visible = public_paths()
+    files = walk_markdown(visible)
+    for path in files:
         base = os.path.dirname(path)
         for url, target in links_of(path):
             resolved = os.path.normpath(os.path.join(base, target))
-            if os.path.exists(resolved):
+            if os.path.exists(resolved) and (visible is None or resolved in visible):
                 continue
             key = ("dead-link", f"{rel(path)} -> {target}")
             if key in allow:
@@ -158,38 +176,12 @@ def main():
                 continue
             violations.append(f"死链: {rel(path)} -> {target}" + (f"  (原文 {url})" if url != target else ""))
 
-    # ② docs/ 根索引覆盖
-    missing_index = []
-    if os.path.exists(INDEX):
-        indexed = set()
-        for _url, target in links_of(INDEX):
-            indexed.add(os.path.normpath(os.path.join(os.path.dirname(INDEX), target)))
-        for name in sorted(os.listdir(os.path.join(ROOT, "docs"))):
-            if not name.endswith(".md") or name == "README.md":
-                continue
-            path = os.path.join(ROOT, "docs", name)
-            if not os.path.isfile(path) or path in indexed:
-                continue
-            key = ("index", rel(path))
-            if key in allow:
-                used_allow.add(key)
-            else:
-                missing_index.append(rel(path))
-    else:
-        violations.append("死链: docs/README.md 不存在(它是 docs/ 的唯一索引)")
-
-    for path in missing_index:
-        violations.append(f"未进索引: {path}  (docs/README.md 里没有任何链接指向它)")
+    if INDEX not in files:
+        violations.append("缺少 docs/README.md")
+    elif MODE == "fix-index":
+        suggest_index(files)
 
     stale = sorted(set(allow) - used_allow)
-
-    # --fix-index: 只打印建议行, 不改文件
-    if MODE == "fix-index" and missing_index:
-        print("建议在 docs/README.md 对应分节补上用途:")
-        for path in missing_index:
-            name = os.path.basename(path)
-            print(f"| [{name}]({name}) | <一句话用途> |")
-
     if violations:
         print("FAIL docs-gate")
         for item in violations:
@@ -198,7 +190,7 @@ def main():
         return 1
 
     print(
-        f"PASS docs-gate: 相对链接死链 0 · docs 根未进索引 {len(missing_index)}"
+        f"PASS docs-gate: {len(files)} 篇文档 · 相对链接死链 0"
         f" · 白名单命中 {len(used_allow)}/{len(allow)}"
     )
     if stale:

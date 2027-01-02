@@ -1,10 +1,4 @@
-# 文档索引（公开仓）
-
-> 公开仓只保留**对外成品**内容：源码、构建/CI 脚本、发布说明与展示素材。
-> 内部开发生产资料（进度总账、待办/派发、审计与归档、测试记录、内部开发手册、项目记忆）
-> 已移到私有仓管理，不随公开仓分发。
-
-## 公开文档与素材
+# 文档导航
 
 | 路径 | 用途 |
 |---|---|
@@ -16,8 +10,4 @@
 | [../packaging/](../packaging/) | Linux / Windows 打包脚本 |
 | [../tools/devui/README.md](../tools/devui/README.md) | headless 设备自动化辅助脚本 |
 
-## 说明
-
-- 构建、测试与发版门禁的实现集中在 [`../tools/ci-gates.sh`](../tools/ci-gates.sh)（`bash tools/ci-gates.sh list` 看全部子命令）。
-- 接口覆盖现值用 `bash tools/api-coverage.sh` 现算，不在文档里抄第二份数字。
-- Apple iOS/macOS 当前为开发预览，由 [`.github/workflows/apple.yml`](../.github/workflows/apple.yml) 验证无签名构建、原生测试与冷启动，不产出签名发行包。
+检查相对链接用 `bash tools/ci-gates.sh docs`。需要扩充导航时，加 `--fix-index` 可从标题预览索引行。

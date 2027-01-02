@@ -40,6 +40,6 @@ __pycache__/
 # 本地构建/测试日志(tools/build-*.sh 的 tee 输出)
 logs/
 
-# lane 快照与临时笔记(不入库, AGENTS.md: 别往里提交)
+# 本地工作树快照
 ncm-wt/
 

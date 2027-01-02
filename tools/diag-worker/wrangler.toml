@@ -1,4 +1,3 @@
-# 部署前必读本目录 README.md 的 8 步(给非专业读者的版本)。
 # 常见踩坑: 忘了填 KV id / 忘了 wrangler secret put GH_TOKEN。
 
 name = "minincm-diag"

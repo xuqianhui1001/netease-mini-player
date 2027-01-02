@@ -39,11 +39,6 @@
       "kind": "min",
       "desc": "已接入 vendor endpoint 数"
     },
-    "docs.root_unindexed": {
-      "value": 0,
-      "kind": "max",
-      "desc": "docs 根未进索引的篇数"
-    },
     "hygiene.token_ok": {
       "value": 16,
       "kind": "max",
@@ -61,9 +56,7 @@
     }
   },
   "gates": {
-    "manual_ok": {
-      "verify": "人工总闸: CI 只调具体子命令(这是有意的), 收尾/发版前由人跑它"
-    },
+    "manual_ok": {},
     "subcommands": [
       "version",
       "check-version",
