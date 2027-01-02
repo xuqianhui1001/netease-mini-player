@@ -16,8 +16,8 @@ use ncm_domain::{
     SearchAlbum, SearchArtist, SearchBundle, SearchExact, SearchPage, SearchPlaylistItem,
     SearchPodcast, Session, SigninDay, SigninStatus, SmsCodeSent, Song, SongLikeState,
     SongPurchasedPage, StreamUrl, StyleTag, SuggestItem, ToplistCatalogGroup, ToplistCatalogItem,
-    TrackId, UserItem, UserLevel, UserMedal, VipGrowth, VipMembership, VipOverview, VipTask,
-    WikiFact, WordLyric,
+    TrackId, UserItem, UserLevel, UserMedal, UserPlaylistPage, VipGrowth, VipMembership,
+    VipOverview, VipTask, WikiFact, WordLyric,
 };
 use ncm_provider::{
     AccountProvider, BoxFuture, Capability, Provider, ProviderError, ProviderErrorKind,

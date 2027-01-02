@@ -530,6 +530,14 @@ pub struct Playlist {
     pub subscribed: bool,
 }
 
+/// 用户主页歌单一页。游标按上游原始条数前进，不受解析、过滤或去重影响。
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UserPlaylistPage {
+    pub playlists: Vec<Playlist>,
+    pub has_more: bool,
+    pub next_offset: u32,
+}
+
 /// 歌单详情(歌单页头部信息)
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlaylistDetail {

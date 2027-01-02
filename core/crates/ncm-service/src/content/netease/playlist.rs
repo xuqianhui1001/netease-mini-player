@@ -396,7 +396,8 @@ impl NeteaseProvider {
         &'a self,
         uid: u64,
         limit: u32,
-    ) -> BoxFuture<'a, ProviderResult<Vec<Playlist>>> {
+        offset: u32,
+    ) -> BoxFuture<'a, ProviderResult<UserPlaylistPage>> {
         Box::pin(async move {
             if uid == 0 {
                 return Err(ProviderError::not_found("用户 id 为空"));
@@ -404,16 +405,11 @@ impl NeteaseProvider {
             let (client, domain, ua, cookie) = self.snapshot();
             let q = make_query(&cookie, &domain, &ua)
                 .param("uid", &uid.to_string())
-                .param("limit", &limit.max(1).to_string());
+                .param("limit", &limit.max(1).to_string())
+                .param("offset", &offset.to_string());
             let resp = client.user_playlist(&q).await.map_err(map_error)?;
             check_body(&resp.body)?;
-            let list = resp
-                .body
-                .get("playlist")
-                .and_then(Value::as_array)
-                .cloned()
-                .unwrap_or_default();
-            Ok(list.iter().filter_map(parse_playlist).collect())
+            Ok(parse_user_playlist_page(&resp.body, offset))
         })
     }
 
@@ -639,6 +635,19 @@ pub(crate) fn parse_playlist_categories(body: &Value) -> Vec<PlaylistCategory> {
         .filter(|(group, subs)| !group.is_empty() && !subs.is_empty())
         .map(|(group, subs)| PlaylistCategory { group, subs })
         .collect()
+}
+
+pub(crate) fn parse_user_playlist_page(body: &Value, offset: u32) -> UserPlaylistPage {
+    let consumed = body
+        .get("playlist")
+        .and_then(Value::as_array)
+        .map_or(0, Vec::len);
+    let next_offset = offset.saturating_add(consumed as u32);
+    UserPlaylistPage {
+        playlists: parse_playlist_bucket(body, "playlist"),
+        has_more: next_offset > offset && body.get("more").and_then(Value::as_bool) == Some(true),
+        next_offset,
+    }
 }
 
 /// 歌单桶: {code, playlists:[{id,name,coverImgUrl,trackCount}]}

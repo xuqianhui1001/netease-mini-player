@@ -780,9 +780,10 @@ abstract class RustLibApi extends BaseApi {
     required String period,
   });
 
-  Future<List<Playlist>> crateApiAccountUserPlaylistsOf({
+  Future<UserPlaylistPage> crateApiAccountUserPlaylistsOf({
     required BigInt userId,
     required int limit,
+    required int offset,
   });
 
   Future<ProfileDetail> crateApiAccountUserProfile({required BigInt userId});
@@ -6531,9 +6532,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
-  Future<List<Playlist>> crateApiAccountUserPlaylistsOf({
+  Future<UserPlaylistPage> crateApiAccountUserPlaylistsOf({
     required BigInt userId,
     required int limit,
+    required int offset,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -6541,6 +6543,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_u_64(userId, serializer);
           sse_encode_u_32(limit, serializer);
+          sse_encode_u_32(offset, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -6549,11 +6552,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_list_playlist,
+          decodeSuccessData: sse_decode_user_playlist_page,
           decodeErrorData: sse_decode_ffi_error,
         ),
         constMeta: kCrateApiAccountUserPlaylistsOfConstMeta,
-        argValues: [userId, limit],
+        argValues: [userId, limit, offset],
         apiImpl: this,
       ),
     );
@@ -6562,7 +6565,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiAccountUserPlaylistsOfConstMeta =>
       const TaskConstMeta(
         debugName: "user_playlists_of",
-        argNames: ["userId", "limit"],
+        argNames: ["userId", "limit", "offset"],
       );
 
   @override
@@ -8756,6 +8759,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       progressText: dco_decode_opt_String(arr[8]),
       rankText: dco_decode_opt_String(arr[9]),
       status: dco_decode_String(arr[10]),
+    );
+  }
+
+  @protected
+  UserPlaylistPage dco_decode_user_playlist_page(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return UserPlaylistPage(
+      playlists: dco_decode_list_playlist(arr[0]),
+      hasMore: dco_decode_bool(arr[1]),
+      nextOffset: dco_decode_u_32(arr[2]),
     );
   }
 
@@ -11711,6 +11727,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  UserPlaylistPage sse_decode_user_playlist_page(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_playlists = sse_decode_list_playlist(deserializer);
+    var var_hasMore = sse_decode_bool(deserializer);
+    var var_nextOffset = sse_decode_u_32(deserializer);
+    return UserPlaylistPage(
+      playlists: var_playlists,
+      hasMore: var_hasMore,
+      nextOffset: var_nextOffset,
+    );
+  }
+
+  @protected
   VipGrowth sse_decode_vip_growth(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_level = sse_decode_u_32(deserializer);
@@ -14044,6 +14073,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.progressText, serializer);
     sse_encode_opt_String(self.rankText, serializer);
     sse_encode_String(self.status, serializer);
+  }
+
+  @protected
+  void sse_encode_user_playlist_page(
+    UserPlaylistPage self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_playlist(self.playlists, serializer);
+    sse_encode_bool(self.hasMore, serializer);
+    sse_encode_u_32(self.nextOffset, serializer);
   }
 
   @protected

@@ -5,7 +5,9 @@
 
 use crate::error::{ProviderError, ProviderResult};
 use crate::params::{BoxFuture, RankingPeriod};
-use ncm_domain::{PlayRankEntry, Playlist, PlaylistCategory, PlaylistDetail, Song, TrackId};
+use ncm_domain::{
+    PlayRankEntry, Playlist, PlaylistCategory, PlaylistDetail, Song, TrackId, UserPlaylistPage,
+};
 
 /// 歌单 / "我喜欢的音乐"的**一页曲目**, 顺序 = 当前展示顺序(调用方不需要再反转).
 pub struct SongPage {
@@ -61,7 +63,8 @@ pub trait PlaylistReadProvider: Send + Sync {
         &'a self,
         _uid: u64,
         _limit: u32,
-    ) -> BoxFuture<'a, ProviderResult<Vec<Playlist>>> {
+        _offset: u32,
+    ) -> BoxFuture<'a, ProviderResult<UserPlaylistPage>> {
         Box::pin(async { Err(ProviderError::unsupported("no user playlists")) })
     }
 

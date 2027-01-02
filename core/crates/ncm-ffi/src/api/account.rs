@@ -72,12 +72,22 @@ pub async fn user_profile(user_id: u64) -> Result<ProfileDetail, FfiError> {
     ffi_forward!(Capability::ProfileDetail, provider.user_profile(user_id))
 }
 
-/// 任意用户的公开歌单(他人主页; 不需要登录).
-/// 口径: 未登录时服务端只回公开歌单, 不含对方的"我喜欢的音乐".
-pub async fn user_playlists_of(user_id: u64, limit: u32) -> Result<Vec<Playlist>, FfiError> {
+#[frb(mirror(UserPlaylistPage))]
+pub struct _UserPlaylistPage {
+    pub playlists: Vec<Playlist>,
+    pub has_more: bool,
+    pub next_offset: u32,
+}
+
+/// 用户主页歌单。首屏 offset=0，续页用响应里的 next_offset。
+pub async fn user_playlists_of(
+    user_id: u64,
+    limit: u32,
+    offset: u32,
+) -> Result<UserPlaylistPage, FfiError> {
     ffi_forward!(
         Capability::Playlist,
-        provider.user_playlists_of(user_id, limit)
+        provider.user_playlists_of(user_id, limit, offset)
     )
 }
 

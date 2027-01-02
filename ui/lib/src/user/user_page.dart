@@ -4,6 +4,7 @@ import '../adaptive_text.dart';
 import '../app_settings.dart';
 import '../artist_nav.dart';
 import '../async_view.dart';
+import '../cover_art.dart';
 import '../cover_row.dart';
 import '../detail_page.dart';
 import '../error_views.dart';
@@ -17,6 +18,7 @@ import '../format.dart' show formatFanCount;
 import '../layout.dart';
 import '../net_retry.dart';
 import '../now_playing.dart';
+import '../paged_list_view.dart';
 import '../platform.dart';
 import '../playback_bridge.dart';
 import '../profile_banner.dart';
@@ -102,7 +104,8 @@ class UserPage extends StatefulWidget {
 
 class _UserPageState extends State<UserPage> with TickerProviderStateMixin {
   rust.ProfileDetail? _detail;
-  List<rust.Playlist>? _playlists;
+  rust.UserPlaylistPage? _playlistPage;
+  List<rust.Playlist>? get _playlists => _playlistPage?.playlists;
   String? _error;
   bool _loading = true;
 
@@ -120,9 +123,22 @@ class _UserPageState extends State<UserPage> with TickerProviderStateMixin {
   Future<rust.ProfileDetail> Function(BigInt uid) get _loadProfile =>
       widget.loadProfile ?? (uid) => rust.userProfile(userId: uid);
 
-  Future<List<rust.Playlist>> Function(BigInt uid) get _loadPlaylists =>
-      widget.loadPlaylists ??
-      (uid) => rust.userPlaylistsOf(userId: uid, limit: 50);
+  static Future<rust.UserPlaylistPage> _loadPage(BigInt uid, int offset) =>
+      retryNetwork(
+        () => rust.userPlaylistsOf(userId: uid, limit: 50, offset: offset),
+      );
+
+  Future<rust.UserPlaylistPage> _loadPlaylists(BigInt uid) async {
+    final load = widget.loadPlaylists;
+    if (load == null) return _loadPage(uid, 0);
+    // 注入的整表没有续页，不能再回落到真实接口。
+    final lists = await retryNetwork(() => load(uid));
+    return rust.UserPlaylistPage(
+      playlists: lists,
+      hasMore: false,
+      nextOffset: lists.length,
+    );
+  }
 
   @override
   void initState() {
@@ -206,12 +222,12 @@ class _UserPageState extends State<UserPage> with TickerProviderStateMixin {
       // 资料与歌单互不阻塞: 任一失败不该让另一块空白
       final results = await Future.wait<Object?>([
         retryNetwork(() => _loadProfile(widget.userId)),
-        retryNetwork(() => _loadPlaylists(widget.userId)),
+        _loadPlaylists(widget.userId),
       ]);
       if (!mounted) return;
       setState(() {
         _detail = results[0] as rust.ProfileDetail?;
-        _playlists = results[1] as List<rust.Playlist>?;
+        _playlistPage = results[1] as rust.UserPlaylistPage;
         _loading = false;
       });
       _rebuildTabs();
@@ -448,8 +464,8 @@ class _UserPageState extends State<UserPage> with TickerProviderStateMixin {
   }
 
   /// 其余歌单/收藏(去掉「我喜欢的音乐」)
-  List<rust.Playlist> get _otherPlaylists => [
-    for (final p in _playlists ?? const <rust.Playlist>[])
+  static List<rust.Playlist> _otherPlaylists(rust.UserPlaylistPage page) => [
+    for (final p in page.playlists)
       if (!p.special) p,
   ];
 
@@ -540,21 +556,66 @@ class _UserPageState extends State<UserPage> with TickerProviderStateMixin {
     );
   }
 
+  Future<void> _openAllPlaylists() {
+    final uid = widget.userId;
+    // 仅首次打开复用预览；下拉刷新重新从 offset 0 加载。
+    var seed = _playlistPage;
+    Future<PagedPage<rust.Playlist>> load(int cursor) async {
+      final cached = seed;
+      seed = null;
+      var page = cached ?? await _loadPage(uid, cursor);
+      // 首批只有单列的「我喜欢」时，整页仍要能看到下一批。
+      var items = _otherPlaylists(page);
+      if (cursor == 0 && page.hasMore && items.isEmpty) {
+        page = await _loadPage(uid, page.nextOffset);
+        items = _otherPlaylists(page);
+      }
+      return PagedPage(
+        items,
+        hasMore: page.hasMore,
+        nextCursor: page.nextOffset,
+      );
+    }
+
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (context) => Scaffold(
+          appBar: AppBar(title: Text(tr('TA 的歌单'))),
+          body: PagedListView<rust.Playlist>(
+            loader: load,
+            keyOf: (p) => p.id,
+            emptyText: '没有公开歌单',
+            padding: EdgeInsets.only(bottom: listBottomPadding(context)),
+            itemBuilder: (_, p, _, _) => ListTile(
+              contentPadding: kPageRowPadding,
+              leading: CoverArt(url: p.coverUrl, size: 48, radius: 6),
+              title: AdaptiveText(p.name),
+              subtitle: Text(trArgs('{0} 首', <Object?>[p.trackCount])),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _openPlaylist(p),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   /// 歌单 tab: 横滑卡片(CoverRow/CoverCard), 标题允许 2 行。
   Widget _playlistsTab(BuildContext context) {
-    final lists = _playlists == null ? null : _otherPlaylists;
+    final page = _playlistPage;
     final bottom = 24 + MediaQuery.viewPaddingOf(context).bottom;
-    if (_error != null && lists == null) {
+    if (_error != null && page == null) {
       // 与艺人页 tab 内错误同一形态(行内文案 + 重试), 不再塞一张 Card
       return ListView(
         padding: EdgeInsets.fromLTRB(kPagePadding, 8, kPagePadding, bottom),
         children: [InlineError(message: _error!, onRetry: _reload)],
       );
     }
-    if (lists == null) {
+    if (page == null) {
       return LoadingView(message: tr('正在加载歌单…'));
     }
-    if (lists.isEmpty) {
+    final lists = _otherPlaylists(page);
+    if (lists.isEmpty && !page.hasMore) {
       return RefreshIndicator(
         onRefresh: _reload,
         child: ListView(
@@ -581,27 +642,33 @@ class _UserPageState extends State<UserPage> with TickerProviderStateMixin {
             child: SectionHeader(
               title: tr('TA 的歌单'),
               icon: Icons.queue_music_outlined,
-              trailing: Text(
-                trArgs('{0} 个', <Object?>[lists.length]),
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
+              trailing: page.hasMore
+                  ? SectionSeeAllButton(
+                      label: tr('查看全部'),
+                      onTap: _openAllPlaylists,
+                    )
+                  : Text(
+                      trArgs('{0} 个', <Object?>[lists.length]),
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
             ),
           ),
-          CoverRow(
-            // 用户反馈 16: 设置里的「一排 / 两排」也作用于他人主页的歌单横滑
-            rows: AppSettings.instance.coverRows,
-            children: [
-              for (final p in lists)
-                CoverCard(
-                  coverUrl: p.coverUrl,
-                  title: p.name,
-                  subtitle: trArgs('{0} 首', <Object?>[p.trackCount]),
-                  onTap: () => _openPlaylist(p),
-                ),
-            ],
-          ),
+          if (lists.isNotEmpty)
+            CoverRow(
+              // 用户反馈 16: 设置里的「一排 / 两排」也作用于他人主页的歌单横滑
+              rows: AppSettings.instance.coverRows,
+              children: [
+                for (final p in lists)
+                  CoverCard(
+                    coverUrl: p.coverUrl,
+                    title: p.name,
+                    subtitle: trArgs('{0} 首', <Object?>[p.trackCount]),
+                    onTap: () => _openPlaylist(p),
+                  ),
+              ],
+            ),
         ],
       ),
     );

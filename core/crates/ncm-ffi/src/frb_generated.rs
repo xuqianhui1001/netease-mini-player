@@ -6765,12 +6765,17 @@ fn wire__crate__api__account__user_playlists_of_impl(
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_user_id = <u64>::sse_decode(&mut deserializer);
             let api_limit = <u32>::sse_decode(&mut deserializer);
+            let api_offset = <u32>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, crate::api::FfiError>(
                     (move || async move {
-                        let output_ok =
-                            crate::api::account::user_playlists_of(api_user_id, api_limit).await?;
+                        let output_ok = crate::api::account::user_playlists_of(
+                            api_user_id,
+                            api_limit,
+                            api_offset,
+                        )
+                        .await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -7387,6 +7392,12 @@ const _: fn() = || {
         let _: Option<String> = UserMedal.progress_text;
         let _: Option<String> = UserMedal.rank_text;
         let _: String = UserMedal.status;
+    }
+    {
+        let UserPlaylistPage = None::<crate::api::account::UserPlaylistPage>.unwrap();
+        let _: Vec<crate::api::library::Playlist> = UserPlaylistPage.playlists;
+        let _: bool = UserPlaylistPage.has_more;
+        let _: u32 = UserPlaylistPage.next_offset;
     }
     {
         let VipGrowth = None::<crate::api::me::VipGrowth>.unwrap();
@@ -10313,6 +10324,20 @@ impl SseDecode for crate::api::me::UserMedal {
     }
 }
 
+impl SseDecode for crate::api::account::UserPlaylistPage {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_playlists = <Vec<crate::api::library::Playlist>>::sse_decode(deserializer);
+        let mut var_hasMore = <bool>::sse_decode(deserializer);
+        let mut var_nextOffset = <u32>::sse_decode(deserializer);
+        return crate::api::account::UserPlaylistPage {
+            playlists: var_playlists,
+            has_more: var_hasMore,
+            next_offset: var_nextOffset,
+        };
+    }
+}
+
 impl SseDecode for crate::api::me::VipGrowth {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -13222,6 +13247,28 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::me::UserMedal>>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::account::UserPlaylistPage> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.playlists.into_into_dart().into_dart(),
+            self.0.has_more.into_into_dart().into_dart(),
+            self.0.next_offset.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::api::account::UserPlaylistPage>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::account::UserPlaylistPage>>
+    for crate::api::account::UserPlaylistPage
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::api::account::UserPlaylistPage> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::me::VipGrowth> {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -15397,6 +15444,15 @@ impl SseEncode for crate::api::me::UserMedal {
         <Option<String>>::sse_encode(self.progress_text, serializer);
         <Option<String>>::sse_encode(self.rank_text, serializer);
         <String>::sse_encode(self.status, serializer);
+    }
+}
+
+impl SseEncode for crate::api::account::UserPlaylistPage {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<crate::api::library::Playlist>>::sse_encode(self.playlists, serializer);
+        <bool>::sse_encode(self.has_more, serializer);
+        <u32>::sse_encode(self.next_offset, serializer);
     }
 }
 

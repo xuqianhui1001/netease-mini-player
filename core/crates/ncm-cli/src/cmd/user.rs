@@ -24,7 +24,7 @@ pub(crate) async fn user(core: &mut Core, args: &Args) -> Result<(), BoxErr> {
         short_line(&d.signature, 40)
     );
     let pl = provider(core, Capability::Playlist)?;
-    let lists = pl.user_playlists_of(uid, 30).await?;
+    let lists = pl.user_playlists_of(uid, 30, 0).await?.playlists;
     println!("公开歌单 {} 个", lists.len());
     for l in lists.iter().take(10) {
         println!(

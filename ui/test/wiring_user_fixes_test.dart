@@ -132,6 +132,18 @@ class _FakeApi implements RustLibApi {
   );
 
   final playlistSongRequests = <BigInt>[];
+  final profileRequests = <(BigInt, int, int)>[];
+  late Future<rust.UserPlaylistPage> Function(int offset) profilePage;
+
+  @override
+  Future<rust.UserPlaylistPage> crateApiAccountUserPlaylistsOf({
+    required BigInt userId,
+    required int limit,
+    required int offset,
+  }) {
+    profileRequests.add((userId, limit, offset));
+    return profilePage(offset);
+  }
 
   @override
   Future<rust.PlaylistSongPageDto> crateApiLibraryPlaylistSongsPage({
@@ -163,7 +175,7 @@ class _FakeApi implements RustLibApi {
 Future<AccountActions> _pumpUserPageWithHost(
   WidgetTester tester, {
   required BigInt? queuePlaylistId,
-  required List<rust.Playlist> playlists,
+  List<rust.Playlist>? playlists,
 }) async {
   tester.view.physicalSize = const Size(420, 1000);
   tester.view.devicePixelRatio = 1.0;
@@ -220,7 +232,7 @@ Future<AccountActions> _pumpUserPageWithHost(
           return UserPage(
             userId: _profileUid,
             loadProfile: (_) async => _profile(),
-            loadPlaylists: (_) async => playlists,
+            loadPlaylists: playlists == null ? null : (_) async => playlists,
             loadEvents: (_) async => const <rust.FeedEventDto>[],
             loggedIn: false,
             initialTab: '歌单',
@@ -253,6 +265,8 @@ void main() {
     api.commentWrites.clear();
     api.commentGate = null;
     api.playlistSongRequests.clear();
+    api.profileRequests.clear();
+    api.profilePage = (_) => fail('未预期的用户歌单请求');
     PlaybackBridge.instance.resetDebugOverride();
     detailPaneSlot.value = null;
   });
@@ -576,6 +590,144 @@ void main() {
     });
   }
 
+  testWidgets('用户主页查看全部：复用首批，点第 51 条进入详情并逐层返回', (tester) async {
+    api.profilePage = (offset) async => offset == 0
+        ? rust.UserPlaylistPage(
+            playlists: [
+              fakePlaylist(id: 99, name: '单列的喜欢', special: true),
+              for (var i = 1; i <= 49; i++) fakePlaylist(id: i, name: '公开歌单$i'),
+            ],
+            hasMore: true,
+            nextOffset: 50,
+          )
+        : rust.UserPlaylistPage(
+            playlists: [
+              fakePlaylist(id: 51, name: '第 51 条'),
+              fakePlaylist(id: 49, name: '重复歌单'),
+              fakePlaylist(id: 99, name: '重复的喜欢', special: true),
+            ],
+            hasMore: false,
+            nextOffset: 53,
+          );
+    final actions = await _pumpUserPageWithHost(
+      tester,
+      queuePlaylistId: BigInt.from(7),
+    );
+    expect(find.text('公开歌单1').hitTestable(), findsOneWidget);
+    await tester.tap(find.text('查看全部'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'TA 的歌单'), findsOneWidget);
+    expect(find.text('单列的喜欢'), findsNothing);
+    expect(api.profileRequests, [(_profileUid, 50, 0)]);
+    await tester.drag(find.byType(ListView), const Offset(0, -5000));
+    await tester.pumpAndSettle();
+    final last = find.text('第 51 条').hitTestable();
+    expect(last, findsOneWidget);
+    expect(find.text('重复歌单'), findsNothing);
+    expect(find.text('重复的喜欢'), findsNothing);
+    expect(find.text('加载更多'), findsNothing);
+    await tester.tap(last);
+    await tester.pumpAndSettle();
+    expect(api.playlistSongRequests, [BigInt.from(51)]);
+    expect(find.text('第二首').hitTestable(), findsOneWidget);
+    expect(find.byTooltip('定位正在播放'), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(last, findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('公开歌单1').hitTestable(), findsOneWidget);
+    expect(actions.queuePlaylistId, BigInt.from(7));
+    expect(nowPlayingSongId.value, BigInt.from(501));
+    expect(api.profileRequests, [(_profileUid, 50, 0), (_profileUid, 50, 50)]);
+  });
+
+  testWidgets('用户主页查看全部：短页按原始游标续拉，失败保留已有项并可重试', (tester) async {
+    var attempts = 0;
+    api.profilePage = (offset) async {
+      if (offset == 0) {
+        return rust.UserPlaylistPage(
+          playlists: [fakePlaylist(id: 1, name: '首批')],
+          hasMore: true,
+          nextOffset: 3,
+        );
+      }
+      if (++attempts == 1) throw Exception('[internal] failed');
+      return rust.UserPlaylistPage(
+        playlists: [fakePlaylist(id: 4, name: '重试后出现')],
+        hasMore: false,
+        nextOffset: 4,
+      );
+    };
+    await _pumpUserPageWithHost(tester, queuePlaylistId: null);
+    await tester.tap(find.text('查看全部'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('加载更多'));
+    await tester.pumpAndSettle();
+    expect(find.text('首批').hitTestable(), findsOneWidget);
+    expect(find.text('重试后出现'), findsNothing);
+    expect(find.text('服务开小差了, 请稍后再试'), findsOneWidget);
+    await tester.tap(find.text('加载更多'));
+    await tester.pumpAndSettle();
+    expect(find.text('重试后出现').hitTestable(), findsOneWidget);
+    expect(find.text('加载更多'), findsNothing);
+    expect(api.profileRequests, [
+      (_profileUid, 50, 0),
+      (_profileUid, 50, 3),
+      (_profileUid, 50, 3),
+    ]);
+    expect(api.playlistSongRequests, isEmpty);
+  });
+
+  testWidgets('用户主页查看全部：仅有我喜欢的首批不挡住续页，刷新不接回过期数据', (tester) async {
+    final pending = Completer<rust.UserPlaylistPage>();
+    var starts = 0;
+    api.profilePage = (offset) async {
+      if (offset == 2) return pending.future;
+      if (offset == 1) {
+        return rust.UserPlaylistPage(
+          playlists: [fakePlaylist(id: 2, name: '首张普通歌单')],
+          hasMore: true,
+          nextOffset: 2,
+        );
+      }
+      final initial = ++starts == 1;
+      return rust.UserPlaylistPage(
+        playlists: [
+          if (initial)
+            fakePlaylist(id: 1, name: '只放在我喜欢', special: true)
+          else
+            fakePlaylist(id: 4, name: '刷新列表'),
+        ],
+        hasMore: initial,
+        nextOffset: 1,
+      );
+    };
+    await _pumpUserPageWithHost(tester, queuePlaylistId: null);
+    expect(find.text('没有公开歌单'), findsNothing);
+    await tester.tap(find.text('查看全部'));
+    await tester.pumpAndSettle();
+    expect(find.text('只放在我喜欢'), findsNothing);
+    expect(find.text('首张普通歌单').hitTestable(), findsOneWidget);
+    await tester.tap(find.text('加载更多'));
+    await tester.pump();
+    await tester.fling(find.byType(ListView), const Offset(0, 500), 1200);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    pending.complete(
+      rust.UserPlaylistPage(
+        playlists: [fakePlaylist(id: 3, name: '过期页')],
+        hasMore: true,
+        nextOffset: 3,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('刷新列表').hitTestable(), findsOneWidget);
+    expect(find.text('过期页'), findsNothing);
+    expect(find.text('加载更多'), findsNothing);
+    expect(api.profileRequests.map((r) => r.$3), [0, 1, 2, 0]);
+  });
+
   for (final rows in [1, 2]) {
     testWidgets('用户主页 $rows 排歌单：横滑到末张能进详情，返回保留位置和原队列', (tester) async {
       final settings = AppSettings.instance;
@@ -591,6 +743,7 @@ void main() {
         ],
       );
       expect(find.text('49 个'), findsOneWidget);
+      expect(find.text('查看全部'), findsNothing);
       expect(find.text('单列的喜欢'), findsNothing);
       expect(find.text('公开歌单1').hitTestable(), findsOneWidget);
       final strips = find.descendant(

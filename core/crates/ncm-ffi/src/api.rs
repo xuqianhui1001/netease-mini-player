@@ -19,7 +19,7 @@ pub use ncm_domain::{
     RecentContact, SearchAlbum, SearchArtist, SearchExact, SearchPlaylistItem, SearchPodcast,
     SigninDay, SigninStatus, SmsCodeSent, SongLikeState, SongPurchasedPage, StreamUrl, StyleTag,
     SuggestItem, ToplistCatalogGroup, ToplistCatalogItem, UserItem, UserLevel, UserMedal,
-    VipGrowth, VipMembership, VipOverview, VipTask, WikiFact,
+    UserPlaylistPage, VipGrowth, VipMembership, VipOverview, VipTask, WikiFact,
 };
 use ncm_provider::{Capability, RankingPeriod, SearchQuery};
 use ncm_service::Core;

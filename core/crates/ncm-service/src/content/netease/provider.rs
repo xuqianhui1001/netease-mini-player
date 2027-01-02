@@ -313,8 +313,9 @@ impl PlaylistReadProvider for NeteaseProvider {
         &'a self,
         uid: u64,
         limit: u32,
-    ) -> BoxFuture<'a, ProviderResult<Vec<Playlist>>> {
-        NeteaseProvider::user_playlists_of(self, uid, limit)
+        offset: u32,
+    ) -> BoxFuture<'a, ProviderResult<UserPlaylistPage>> {
+        NeteaseProvider::user_playlists_of(self, uid, limit, offset)
     }
 
     /// 歌单曲目(vendor 内部先取 trackIds 再批量取详情)

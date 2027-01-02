@@ -158,10 +158,12 @@ class _FakeRustApi implements RustLibApi {
   );
 
   @override
-  Future<List<rust.Playlist>> crateApiAccountUserPlaylistsOf({
+  Future<rust.UserPlaylistPage> crateApiAccountUserPlaylistsOf({
     required BigInt userId,
     required int limit,
-  }) async => <rust.Playlist>[];
+    required int offset,
+  }) async =>
+      const rust.UserPlaylistPage(playlists: [], hasMore: false, nextOffset: 0);
 
   @override
   Future<List<rust.FeedEventDto>> crateApiSocialUserEvents({

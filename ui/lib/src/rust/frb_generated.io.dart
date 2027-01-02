@@ -629,6 +629,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   UserMedal dco_decode_user_medal(dynamic raw);
 
   @protected
+  UserPlaylistPage dco_decode_user_playlist_page(dynamic raw);
+
+  @protected
   VipGrowth dco_decode_vip_growth(dynamic raw);
 
   @protected
@@ -1376,6 +1379,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   UserMedal sse_decode_user_medal(SseDeserializer deserializer);
+
+  @protected
+  UserPlaylistPage sse_decode_user_playlist_page(SseDeserializer deserializer);
 
   @protected
   VipGrowth sse_decode_vip_growth(SseDeserializer deserializer);
@@ -2335,6 +2341,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_user_medal(UserMedal self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_user_playlist_page(
+    UserPlaylistPage self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_vip_growth(VipGrowth self, SseSerializer serializer);

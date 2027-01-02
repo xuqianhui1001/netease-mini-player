@@ -36,14 +36,15 @@ Future<ProfileDetail> updateSignature({required String signature}) =>
 Future<ProfileDetail> userProfile({required BigInt userId}) =>
     RustLib.instance.api.crateApiAccountUserProfile(userId: userId);
 
-/// 任意用户的公开歌单(他人主页; 不需要登录).
-/// 口径: 未登录时服务端只回公开歌单, 不含对方的"我喜欢的音乐".
-Future<List<Playlist>> userPlaylistsOf({
+/// 用户主页歌单。首屏 offset=0，续页用响应里的 next_offset。
+Future<UserPlaylistPage> userPlaylistsOf({
   required BigInt userId,
   required int limit,
+  required int offset,
 }) => RustLib.instance.api.crateApiAccountUserPlaylistsOf(
   userId: userId,
   limit: limit,
+  offset: offset,
 );
 
 /// 收藏曲目到指定歌单(需登录)
@@ -542,4 +543,29 @@ class SmsCodeSent {
           code == other.code &&
           message == other.message &&
           expiresIn == other.expiresIn;
+}
+
+class UserPlaylistPage {
+  final List<Playlist> playlists;
+  final bool hasMore;
+  final int nextOffset;
+
+  const UserPlaylistPage({
+    required this.playlists,
+    required this.hasMore,
+    required this.nextOffset,
+  });
+
+  @override
+  int get hashCode =>
+      playlists.hashCode ^ hasMore.hashCode ^ nextOffset.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UserPlaylistPage &&
+          runtimeType == other.runtimeType &&
+          playlists == other.playlists &&
+          hasMore == other.hasMore &&
+          nextOffset == other.nextOffset;
 }

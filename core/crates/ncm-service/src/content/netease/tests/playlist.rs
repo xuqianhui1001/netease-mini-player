@@ -131,6 +131,26 @@ fn playlist_categories_mapping() {
 }
 
 #[test]
+fn user_playlist_page_counts_raw_rows_and_respects_more() {
+    let page = parse_user_playlist_page(
+        &json!({"more":true,"playlist":[{"id":1,"specialType":5},{"name":"missing id"},{"id":2}]}),
+        50,
+    );
+    assert_eq!(page.next_offset, 53);
+    assert!(page.has_more);
+    assert_eq!(page.playlists.len(), 2);
+    assert!(page.playlists[0].special);
+    assert_eq!(page.playlists[1].id, 2);
+
+    let end = parse_user_playlist_page(&json!({"more":false,"playlist":[{"id":3}]}), 53);
+    assert!(!end.has_more);
+    assert_eq!(end.next_offset, 54);
+    let empty = parse_user_playlist_page(&json!({"more":true,"playlist":[]}), 54);
+    assert!(!empty.has_more);
+    assert_eq!(empty.next_offset, 54);
+}
+
+#[test]
 fn playlists_and_albums_mapping() {
     let body = json!({"code": 200, "playlists": [
         {"id": 9, "name": "歌单一", "coverImgUrl": "https://p/c.jpg", "trackCount": 30}
