@@ -120,7 +120,7 @@ class PlaybackSongGate extends MvSongGate {
   Future<void> resume() => Playback().resume();
 }
 
-/// MV 播放通道: Android 走 `ncm/mv` MethodChannel 起独立 VideoView Activity;
+/// MV 播放通道: Android 走 `ncm/mv` MethodChannel 起独立 Media3 播放页;
 /// 其余平台只提供显式的「用系统播放器打开」，不在内嵌播放失败后自动外跳。
 class MvPlayback {
   MvPlayback({
@@ -158,7 +158,7 @@ class MvPlayback {
   /// 起播前让歌曲让路(U-04): 需要时暂停歌曲, 返回「之前是否真的在播(即真暂停过)」。
   ///
   /// 这是**体验层**的一层: 返回 MV 页后默认不自动恢复(见 [mvReturnPlan])。
-  /// 原生侧还有一层兜底: MvPlayerActivity 申请音频焦点, 歌曲 ExoPlayer 打开了
+  /// 原生侧还有一层兜底: MvPlaybackService 申请音频焦点, 歌曲 ExoPlayer 打开了
   /// handleAudioFocus ⇒ 即使这里暂停失败/漏掉, 歌曲也会被系统焦点压停。
   /// 「总是在后台播放」档没有这层兜底, 所以那一档必须立即停(见 [mvSongPauseMode]),
   /// 且不看 `isPlaying()` 无条件停(淡出挂起期原生报 playing=false, 见 [mvDuckPlan])。
@@ -220,6 +220,7 @@ class MvPlayback {
               final opened = await _channel.invokeMethod<Object?>('play', {
                 'url': url,
                 'title': title,
+                'failure': tr('MV 播放失败，点播放键重试'),
               });
               return opened == true
                   ? const PlatformOk<void>(null)

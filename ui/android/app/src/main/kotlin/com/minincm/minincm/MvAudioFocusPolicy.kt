@@ -5,14 +5,14 @@ import android.media.AudioManager
 /**
  * MV 播放页的音频焦点策略(U-04): **纯逻辑**, 由 JVM 单测覆盖(见 src/test/.../**/MvAudioFocusPolicyTest.kt)。
  *
- * 背景: MV 是独立 Activity 里的 VideoView, 与 Media3 的歌曲 ExoPlayer 是两个音源。
+ * 背景: MV 是独立服务里的 ExoPlayer, 与 Media3 的歌曲 ExoPlayer 是两个音源。
  * 2026-11-18 前的状态是两头都不管焦点 —— 歌曲 ExoPlayer 在 media3 1.9.4 下
  * `ExoPlayer.Builder` 的构造函数只写 audioAttributes=DEFAULT、从不写 handleAudioFocus
  * ⇒ 取 JVM 默认值 false(字节码实测), MV 侧更是一行焦点代码都没有 ⇒ 两路声音叠着放。
  *
  * 现在两头都对齐到系统焦点:
  * - 歌曲: [PlaybackService] 里 `setAudioAttributes(..., handleAudioFocus = true)`;
- * - MV: [MvPlayerActivity] 在 onStart 申请 AUDIOFOCUS_GAIN, onStop/onDestroy 放弃。
+ * - MV: [MvPlaybackService] 起播时申请 AUDIOFOCUS_GAIN, 用户暂停或播放结束时放弃。
  *
  * 各自**只在开始播时**申请 ⇒ 谁最后起播谁拿焦点, 不会出现"来回抢"的抖动;
  * 拿到焦点的那一路不会因为另一路"放弃焦点"而被打断(abandon 不广播)。

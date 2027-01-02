@@ -10,6 +10,8 @@
 
 /// 中文原文 → 英文文案。
 const Map<String, String> kEnStrings = <String, String>{
+  '修复 Android 播放 MV 时的黑屏，轻点画面或黑边即可调出进度条、切换横竖屏': 'Fixed a black screen during MV playback on Android. Tap the video or the black bars to show the seek bar and switch between portrait and landscape.',
+  '播放 MV 时切到后台或锁屏可以继续听，按返回键退出播放': 'Keep listening to an MV when you switch apps or lock the screen. Press Back to stop playback.',
   '用户主页的「歌单」栏可以横滑查看已加载的所有歌单，不再只显示前 30 张': 'You can now scroll through every loaded playlist on a user’s profile, not just the first 30.',
   '在歌单或歌单内搜索结果中点无版权歌曲时，只提示无法播放，不再跳播或加入队列': 'Tapping an unavailable song in a playlist or its search results now explains why it can’t play, without skipping to another song or adding it to the queue.',
   '听歌排行会标出无版权歌曲，点击时会提示无法播放，并保留当前队列': 'Listening charts now mark unavailable songs. Tapping one explains why it can’t play and leaves your queue unchanged.',
@@ -266,6 +268,7 @@ const Map<String, String> kEnStrings = <String, String>{
   'Gain 不是有效数字': 'Gain is not a valid number',
   'HTTP 异常: {0}': 'HTTP error: {0}',
   'Linux 平板/arm64(Debian 系: Mobian/Debian/Ubuntu)的「检查更新」现在直接给 .deb: 之前给的是 tar.gz, 与用 apt 装的包对不上; 没有 deb 资产的版本仍回退 tar.gz': 'Check for updates on Linux tablet/arm64 (Debian-based: Mobian/Debian/Ubuntu) now offers a .deb directly: it used to offer tar.gz, which did not match the package installed via apt; releases without a .deb asset still fall back to tar.gz',
+  'MV 播放失败，点播放键重试': 'MV playback failed. Tap play to retry.',
   'MV 链接为空': 'MV link is empty',
   'Preamp 不是有效数字': 'Preamp is not a valid number',
   'Preamp 超出 ±{0} dB': 'Preamp is outside ±{0} dB',

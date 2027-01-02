@@ -85,6 +85,12 @@
             </intent-filter>
         </service>
 
+        <!-- MV 播放仅由应用内发起，Home/锁屏时由独立的媒体前台服务继续播放。 -->
+        <service
+            android:name=".MvPlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <!-- 分享图片: content:// URI 交给其它 App 读 -->
         <provider
             android:name="androidx.core.content.FileProvider"

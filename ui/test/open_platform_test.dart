@@ -181,7 +181,11 @@ void main() {
     expect(mv.supportsInlinePlayback, isTrue);
     await PlatformBridge.openUrl(_url, host: android);
     await mv.play(_url, 'title');
-    expect(calls.last.arguments, {'url': _url, 'title': 'title'});
+    expect(calls.last.arguments, {
+      'url': _url,
+      'title': 'title',
+      'failure': 'MV 播放失败，点播放键重试',
+    });
     invoke = (_) => throw PlatformException(code: 'denied');
     await expectLater(
       mv.play(_url, 'title'),

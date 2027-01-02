@@ -115,7 +115,7 @@ Live phone screenshots (full set of 21 files with page mapping: [`docs/images/sh
 
 | Area | What works |
 |---|---|
-| Playback | One-row player bar, queue (jump / drag-reorder / clear / save as playlist), 4 play orders (repeat-all / repeat-one / in-order / shuffle), heart mode and personal FM as **separate guided states** (FM auto-continues, own notification icon), auto update check (off / daily / weekly / monthly), MV playback (embedded VideoView on Android / system player on desktop), stream cache with LRU limit |
+| Playback | One-row player bar, queue (jump / drag-reorder / clear / save as playlist), 4 play orders (repeat-all / repeat-one / in-order / shuffle), heart mode and personal FM as **separate guided states** (FM auto-continues, own notification icon), auto update check (off / daily / weekly / monthly), MV playback (embedded Media3 with rotation and background playback on Android / system player on desktop), stream cache with LRU limit |
 | Long text | One shared `AdaptiveText`: song / playlist / album / artist names marquee one-way only when they do not fit (static otherwise), subtitles truncate with ellipsis, cover-card titles use two lines |
 | Recommend | Top row fixed to three cells (playlist square / heart mode / personal FM); daily-pick tabs size to content, podcast cards use two-line subtitles; daily-pick history merges online dates with the local per-day cache (playlists and songs in one v2 file, v1 still readable) and collapses repeated playlist days |
 | Lyrics | Synced highlight, word-by-word lyrics (**AMLL TTML by default** — community-reviewed word timing; switch to auto-scoring or NetEase yrc in settings), translation toggle, lyric multi-select → share card, cover-colour backdrop |

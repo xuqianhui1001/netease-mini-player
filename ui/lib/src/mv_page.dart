@@ -20,7 +20,7 @@ import 'i18n/i18n.dart';
 
 /// MV 详情/播放页(C3): 封面大图 + 标题/艺人/播放量/发布时间/简介 + 播放按钮
 /// + **评论区**(需求 10: 看评论 / 发评论 / 点赞)。
-/// Android 内嵌 VideoView(独立 Activity, 不进歌曲队列); 其余平台显式交给系统打开。
+/// Android 内嵌 Media3(独立 Activity, 不进歌曲队列); 其余平台显式交给系统打开。
 /// 打开方式: [showMvPage]。
 Future<void> showMvPage(
   BuildContext context, {
@@ -174,7 +174,7 @@ class _MvPageState extends State<MvPage> with WidgetsBindingObserver {
         throw Exception(tr('该 MV 无可播放链接(可能需要 VIP 或已下架)'));
       }
       // U-04: MV 是第二个音源 —— 起播前先让歌曲让路(只有真在播才暂停, 见 mvDuckPlan)。
-      // 这一层管"听感顺滑"; 原生侧 MvPlayerActivity 的音频焦点是"无论如何不叠音"的兜底。
+      // 这一层管"听感顺滑"; 原生侧 MvPlaybackService 的音频焦点是"无论如何不叠音"的兜底。
       rollbackPause = await playback.duckSong();
       if (!mounted) return;
       _returnedWhileOpening = false;

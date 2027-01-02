@@ -193,7 +193,7 @@ class MainActivity : FlutterActivity() {
         // 已由 Dart CredentialSync 接线(启动 restore / 登录切号 drain).
         KeystoreChannel.register(flutterEngine, this)
 
-        // MV 播放: 起独立 VideoView Activity, 不进 Media3 歌曲队列
+        // MV 播放: 起独立的 Media3 播放页, 不进 Media3 歌曲队列
         val mv = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ncm/mv")
         mv.setMethodCallHandler { call, result ->
             val args = call.arguments as? Map<*, *>
@@ -208,6 +208,7 @@ class MainActivity : FlutterActivity() {
                             val intent = Intent(this, MvPlayerActivity::class.java)
                                 .putExtra(MvPlayerActivity.EXTRA_URL, url)
                                 .putExtra(MvPlayerActivity.EXTRA_TITLE, title)
+                                .putExtra(MvPlayerActivity.EXTRA_FAILURE, args["failure"] as? String)
                             startActivity(intent)
                             result.success(true)
                         } catch (e: Exception) {

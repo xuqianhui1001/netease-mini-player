@@ -31,7 +31,7 @@
     </style>
 
     <!-- P-09 MV 播放页: 视频黑边两种模式都保持纯黑, 但主题本身跟随系统
-         (状态栏图标/MediaController 样式随亮度走), 与登录页同一套 DayNight 手法。 -->
+         (状态栏图标/播放控件样式随亮度走), 与登录页同一套 DayNight 手法。 -->
     <style name="MvTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/player_background</item>
         <!-- 同 LoginTheme: statusBarColor / navigationBarColor 在 API 35+ 已失效,

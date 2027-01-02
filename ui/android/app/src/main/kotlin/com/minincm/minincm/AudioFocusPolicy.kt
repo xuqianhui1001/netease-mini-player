@@ -62,7 +62,7 @@ internal object AudioFocusPolicy {
         AudioFocusMode.FOLLOW_SYSTEM, AudioFocusMode.ALWAYS_PLAY -> Action.NONE
     }
 
-    /** MV(独立 Activity)是否申请焦点: 「总是在后台播放」不申请, 免得抢走别的 App 的焦点。 */
+    /** MV(独立服务)是否申请焦点: 「总是在后台播放」不申请, 免得抢走别的 App 的焦点。 */
     fun mvRequestsFocus(mode: AudioFocusMode): Boolean = mode != AudioFocusMode.ALWAYS_PLAY
 
     /** MV 拿到 `AUDIOFOCUS_GAIN` 时是否续播: 只有「跟随系统」允许自动恢复。 */

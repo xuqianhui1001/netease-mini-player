@@ -889,6 +889,11 @@ class PlaybackService : MediaSessionService() {
      */
     private fun attachFadeGate(player: ExoPlayer) {
         player.addListener(object : Player.Listener {
+            // 包括耳机和歌曲通知的播放命令。「总是在后台播放」不经系统焦点，也不能两路叠音。
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (playWhenReady) onSongPlay?.invoke()
+            }
+
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (!isPlaying || fadeArmedAt == 0L) return
                 val target = fadeArmedTarget
@@ -1178,6 +1183,8 @@ class PlaybackService : MediaSessionService() {
          * MainActivity 在 Dart 侧回调就绪后再执行(见 deliverPendingPlaybackAction)。
          */
         const val EXTRA_PLAYBACK_ACTION = "com.minincm.minincm.PLAYBACK_ACTION"
+
+        internal var onSongPlay: (() -> Unit)? = null
 
         /** 同进程引用, 让 MainActivity 的 MethodChannel 直接落到本服务(同进程, 无 IPC) */
         @Volatile
