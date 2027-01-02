@@ -803,7 +803,7 @@ class _UserEventsListState extends State<UserEventsList> {
         _future = Future.value(items);
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || ModalRoute.isCurrentOf(context) == false) return;
       showToast(context, trArgs('刷新失败: {0}', <Object?>[friendlyError(e)]));
     }
   }

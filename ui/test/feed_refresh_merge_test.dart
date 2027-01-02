@@ -275,9 +275,10 @@ void main() {
     expect(find.text('刷新回来的新动态'), findsOneWidget);
   });
 
-  testWidgets('用户动态滚轮刷新: 冷却结束仍在途不重发, 失败提示并保留原帖', (tester) async {
-    final gate = Completer<List<rust.FeedEventDto>>();
-    var calls = 0;
+  Future<void> openUserFeed(
+    WidgetTester tester,
+    Future<List<rust.FeedEventDto>> Function(BigInt) load,
+  ) async {
     await tester.pumpWidget(
       host(
         UserPage(
@@ -292,11 +293,20 @@ void main() {
             level: BigInt.one,
           ),
           loadPlaylists: (_) async => const [],
-          loadEvents: (_) async => ++calls == 1 ? [ev(1)] : gate.future,
+          loadEvents: load,
         ),
       ),
     );
     await tester.pumpAndSettle();
+  }
+
+  testWidgets('用户动态滚轮刷新: 冷却结束仍在途不重发, 失败提示并保留原帖', (tester) async {
+    final gate = Completer<List<rust.FeedEventDto>>();
+    var calls = 0;
+    await openUserFeed(
+      tester,
+      (_) async => ++calls == 1 ? [ev(1)] : gate.future,
+    );
     await wheel(tester, -120);
     expect(calls, 2);
     await tester.pump(const Duration(milliseconds: 1600));
@@ -306,6 +316,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('动态 1'), findsOneWidget);
     expect(find.textContaining('刷新失败'), findsOneWidget);
+  });
+
+  testWidgets('用户动态: 进入详情后，迟到的列表刷新失败不覆盖详情提示', (tester) async {
+    final gate = Completer<List<rust.FeedEventDto>>();
+    final requests = <BigInt>[];
+    await openUserFeed(tester, (uid) async {
+      requests.add(uid);
+      return requests.length == 1
+          ? [ev(1, userId: 42, threadId: '')]
+          : gate.future;
+    });
+    await wheel(tester, -120);
+    expect(requests, [BigInt.from(42), BigInt.from(42)]);
+    await tester.tap(find.text('动态 1'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SelectableText).hitTestable(), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.favorite_border));
+    await tester.pumpAndSettle();
+    expect(find.text('这条动态不支持点赞'), findsOneWidget);
+
+    gate.completeError(StateError('未能更新'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('刷新失败'), findsNothing);
+    expect(find.text('这条动态不支持点赞'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('动态 1'), findsOneWidget);
   });
 
   Future<void> openArtistFeed(
