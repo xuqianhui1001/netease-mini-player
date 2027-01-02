@@ -14,6 +14,7 @@ import 'i18n/i18n.dart';
 ///
 /// 发版时在表头补上新版本和对应英文, release_notes_test 会检查当前版本。
 Map<String, List<String>> get kReleaseHighlights => <String, List<String>>{
+  'v0.66.1': <String>[tr('在用户主页的「歌单」栏点「查看全部」，可以继续浏览第 50 条之后的歌单')],
   'v0.66.0': <String>[
     tr('修复 Android 播放 MV 时的黑屏，轻点画面或黑边即可调出进度条、切换横竖屏'),
     tr('播放 MV 时切到后台或锁屏可以继续听，按返回键退出播放'),

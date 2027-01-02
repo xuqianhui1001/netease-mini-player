@@ -10,6 +10,7 @@
 
 /// 中文原文 → 英文文案。
 const Map<String, String> kEnStrings = <String, String>{
+  '在用户主页的「歌单」栏点「查看全部」，可以继续浏览第 50 条之后的歌单': 'Select View all on the Playlists tab of a user’s profile to browse beyond the first 50 playlists.',
   '修复 Android 播放 MV 时的黑屏，轻点画面或黑边即可调出进度条、切换横竖屏': 'Fixed a black screen during MV playback on Android. Tap the video or the black bars to show the seek bar and switch between portrait and landscape.',
   '播放 MV 时切到后台或锁屏可以继续听，按返回键退出播放': 'Keep listening to an MV when you switch apps or lock the screen. Press Back to stop playback.',
   '用户主页的「歌单」栏可以横滑查看已加载的所有歌单，不再只显示前 30 张': 'You can now scroll through every loaded playlist on a user’s profile, not just the first 30.',
