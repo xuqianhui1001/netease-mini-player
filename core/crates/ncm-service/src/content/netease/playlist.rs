@@ -87,7 +87,7 @@ impl NeteaseProvider {
         })
     }
 
-    /// 新建歌单: 响应 {code, id, playlist:{id,...}}(id 在顶层, 实测样例见 docs/archive/api-notes-full-20261119.md)
+    /// 新建歌单：优先读取顶层 id，再尝试 playlist.id。
     pub(super) fn create_playlist<'a>(
         &'a self,
         name: &'a str,
@@ -477,8 +477,7 @@ fn special_id(playlists: &[Playlist]) -> Option<u64> {
         .map(|p| p.id)
 }
 
-/// 新建歌单响应 → (id, name). id 在顶层, 老形态回退 playlist.id(2026-11-10 实测,
-/// 样例见 docs/archive/api-notes-full-20261119.md). 拿不到 id 视为解析失败.
+/// 新建歌单响应 → (id, name)。优先读取顶层 id，回退到 playlist.id；缺失则报解析错误。
 pub(crate) fn parse_created_playlist(body: &Value) -> Option<ncm_domain::CreatedPlaylist> {
     let playlist = body.get("playlist");
     let id = body

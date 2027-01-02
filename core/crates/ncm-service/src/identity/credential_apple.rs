@@ -3,7 +3,7 @@
 //! This module is compiled only for Apple targets.  Login cookies are stored as
 //! generic-password items in Security.framework; there is deliberately no file
 //! fallback here (the caller may only fall back to 0600 plaintext after explicit
-//! `plaintextConsent`, see credential-storage-policy.md).  A locked keychain is
+//! `plaintextConsent`). A locked keychain is
 //! reported as unavailable so the caller can fail closed instead of persisting a
 //! cookie in identity.json.
 //!

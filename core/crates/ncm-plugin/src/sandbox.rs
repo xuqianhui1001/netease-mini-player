@@ -33,8 +33,7 @@ pub struct SandboxConfig {
     pub call_timeout: Duration,
     /// **取链**(`musicUrl`)的独立预算: 起播路径对延迟敏感, 超时即由路由层回落内置.
     ///
-    /// 缺省 4s(切片 C, 见 `docs/audit/2026-11-21-plugin-isolation-phase2.md`);
-    /// 实际生效值再与 `call_timeout` 取小 —— 收紧通用预算不会反而放宽取链.
+    /// 生效值与 `call_timeout` 取小，收紧通用预算不会放宽取链。
     pub song_url_timeout: Duration,
     /// QuickJS 堆上限.
     pub memory_limit_bytes: usize,

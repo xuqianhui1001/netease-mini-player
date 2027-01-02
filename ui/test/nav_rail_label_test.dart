@@ -1,10 +1,4 @@
-// 导航标签的英文排版回归(2026-12-08 真机实测)。
-//
-// 缺陷(两张真机截图):
-//   · `.pi/plans/continue-20261208/en-ui-real-20261208.png` 1280x720 英文界面,
-//     左侧 NavigationRail 第一行把 "Recommended" 从词中间折断成 "Recomme"/"nded";
-//   · `.pi/plans/continue-20261208/en4-360.png` 420x800 英文界面,
-//     底部 NavigationBar 同一个词折成 "Recommende"/"d"。
+// 英文导航标签排版：宽屏侧栏与窄屏底栏都不能在 Recommended 词中折行。
 //
 // 为什么这里要自己加载字体: flutter_test 默认的 FlutterTest 字体每个字符都是
 // 1em 方块(12sp 的 "Recommended" 量出 137.5dp), 用它量换行与真机毫无关系。

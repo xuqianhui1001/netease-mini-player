@@ -609,7 +609,7 @@ class AppSettings extends ChangeNotifier {
   set coverQuality(CoverQuality value) =>
       _update(_snapshot.copyWith(coverQuality: value));
 
-  // ---------------- 播放与外观(2026-11 任务书 docs/archive/plan-2026-11-09-settings-and-player.md) ----------------
+  // ---------------- 播放与外观 ----------------
   // 原则: 默认值一律等于"不改变现状", 老配置读进来行为不变.
 
   /// R6: 深色模式下用 OLED 纯黑(#000000)取代 Material 的 #121212
@@ -673,10 +673,6 @@ class AppSettings extends ChangeNotifier {
 
   /// C2: 逐字歌词来源偏好. amll = 优先 TTML(默认; 人工审核逐字库, 质量最稳),
   /// auto = 打分择优, netease = 只用 yrc(缺失才 TTML).
-  ///
-  /// 2026-11-15 口径变更: 默认从 'auto' 改为 'amll'。旧 auto 有 0.9 短路,
-  /// yrc 质量正常时直接采用、根本不请求 TTML, 实测 AMLL 只覆盖 12% 的播放
-  /// (docs/archive/api-notes-full-20261119.md), 等于"逐字库没被用上"。
   String get lyricSourcePreference => _snapshot.lyricSourcePreference;
   set lyricSourcePreference(String value) =>
       _update(_snapshot.copyWith(lyricSourcePreference: value));

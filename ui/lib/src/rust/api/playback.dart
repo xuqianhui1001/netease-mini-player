@@ -9,9 +9,7 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `audio_cache`, `bump_download_epoch`, `code`, `download_slots`, `finish_cached_play`, `loudness_dto`, `loudness_store`, `now_ms`, `play_cached`, `playback_failure_error`, `player`, `project_output_error`, `remove_broken_cache_file`, `retryable`, `state_dto`, `tuning_dto`
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `CacheStatsDto`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `eq`, `fmt`
-// These functions are ignored (category: IgnoreBecauseExplicitAttribute): `cache_stats`, `eq_profile_normalize`, `player_tuning`
 
 /// 播放器与取链**共用的客户端 UA**(唯一来源 = `ncm_service::identity::platform_profile().ua`).
 ///

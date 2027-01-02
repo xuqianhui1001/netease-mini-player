@@ -1,7 +1,7 @@
 import re
 import sys
 
-# 断言口径见 .pi/memory/media-notification-custom-buttons.md:
+# 检查实际通知动作及其顺序：
 #   上一首 -> 播放/暂停 -> 下一首 -> 喜欢/取消喜欢 -> 播放顺序
 EXPECTED = [
     (0, "上一首", ("上一首", "上一曲", "Previous")),

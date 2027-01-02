@@ -20,8 +20,9 @@ const String kAppVersion = '0.66.2';
 const String kDiagUploadEndpoint =
     'https://minincm-diag.xiaquwan1001.workers.dev/diag';
 
-/// 项目 GitHub 仓库地址。
-const String kGithubUrl = 'https://github.com/xiaquwan1001/netease-mini-player';
+/// 关于页、更新 API 和限流时的发布页查询使用同一个仓库。
+const String kRepoSlug = 'xuqianhui1001/netease-mini-player';
+const String kGithubUrl = 'https://github.com/$kRepoSlug';
 
 /// 许可摘要: 本项目 MIT; 内置 vendor 的 ncm-api 上游为 WTFPL。
 /// 许可摘要。getter 而不是 final：切语言后要读新文案。

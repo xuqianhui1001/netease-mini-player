@@ -1,9 +1,6 @@
 //! Android 目标的最小运行时冒烟(设备侧验收用, 不起 App、不联网).
 //!
-//! 为什么是 example 而不是集成测试: Android 上的插件宿主只能经 FFI/Dart 调到, 而
-//! instrumented test 那层不直连 Rust; 但「引擎语义在真机成立」这件事可以像
-//! docs/audit/2026-11-21-plugin-android-crosscompile.md §1.2 那样用一个独立二进制验证 ——
-//! 同一份 ncm-plugin 代码、同一套沙箱预算, 只是入口是 main。
+//! 用独立二进制在 Android 上验证插件引擎和沙箱预算，无需通过 Dart/FFI。
 //!
 //! 用法(模拟器 x86_64 或真机 arm64):
 //!   tools/android-bindgen-env.sh cargo build --manifest-path core/Cargo.toml \

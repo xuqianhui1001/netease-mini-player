@@ -79,7 +79,7 @@ fi
 
 BIN="$BUNDLE/minincm"
 [ -x "$BIN" ] || { skip "没有可执行的 bundle($BIN): 先 BUILD=1 或 flutter build linux --release"; exit 3; }
-# 0 字节二进制是硬件不稳期的真实故障(见 notes-build.md), 先挡掉, 免得把"打不开"当产品问题
+# 先排除空二进制，避免把构建失败误报为启动问题。
 [ -s "$BIN" ] || { bad "bundle 里的 minincm 是 0 字节(打包产物损坏)"; exit 1; }
 
 # WM_CLASS 必须与 application-id 一致(任务栏归组/AppStream 关联, P-18 后半)

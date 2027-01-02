@@ -8,9 +8,7 @@ ui/linux/flutter/ephemeral/
 ui/.flutter-plugins*
 ui/.packages
 references/
-legacy/android/.gradle/
-legacy/android/app/build/
-legacy/android/local.properties
+**/android/local.properties
 **/*.iml
 
 # 临时走查截图(设备实测产物, 不入库)

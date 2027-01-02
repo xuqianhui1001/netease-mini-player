@@ -1,6 +1,5 @@
 //! `ReadProvider` — 读取核心: 搜索/取链/歌曲详情/热搜/搜索建议/百科/喜欢状态。
 //!
-//! 归类口径与拆分理由见 `docs/remaining-batches.md` §12.2;
 //! 组合面仍是 `crate::r#trait::Provider`(超 trait), 调用点不变.
 
 use crate::error::{ProviderError, ProviderResult};

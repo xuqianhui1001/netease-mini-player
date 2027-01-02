@@ -417,7 +417,7 @@ impl PlaylistWriteProvider for NeteaseProvider {
         NeteaseProvider::add_to_playlist(self, playlist_id, track)
     }
 
-    /// 新建歌单: 响应 {code, id, playlist:{id,...}}(id 在顶层, 实测样例见 docs/archive/api-notes-full-20261119.md)
+    /// 新建歌单：优先读取顶层 id，再尝试 playlist.id。
     fn create_playlist<'a>(
         &'a self,
         name: &'a str,

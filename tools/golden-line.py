@@ -447,12 +447,7 @@ def cmd_write_baseline(args) -> int:
         },
         "wiring": {
             "ffi_no_ui_entry_allow": {
-                "cache_stats": "宿主/排障口: 缓存页开关与诊断用, UI 走 cacheStats 的不同入口(有意保留)",
-                "cloud_song_url": "宿主口: 网盘取链由 CLI/插件用, 产品 UI 不暴露",
-                "consent_plaintext_storage": "宿主口: 明文凭据开关只在设置页的确认流里以文案出现",
-                "eq_profile_normalize": "宿主口: EQ 归一化给插件/CLI 校验, UI 用 normalizeEqProfile 之外的同值入口",
-                "player_tuning": "宿主口: 播放器调参由 CLI 与实验性设置用",
-                "local_recent_songs": "保留: 宿主口(离线/未登录可直读本地库), UI 已收敛到 recent_songs 单一入口(v0.46.0)",
+                "local_recent_songs": "recent_songs 的本地回退；离线 FFI 测试直接调用。",
             },
         },
     }
@@ -473,10 +468,10 @@ def cmd_selftest(args) -> int:
             "hygiene.token_ok": {"value": 5, "kind": "max"},
         },
         "gates": {"manual_ok": [], "subcommands": ["verify", "dart-format"]},
-        "wiring": {"ffi_no_ui_entry_allow": {"cache_stats": "宿主口"}},
+        "wiring": {"ffi_no_ui_entry_allow": {"local_recent_songs": "本地回退"}},
     }
 
-    def snap(dart=100, tok=5, orphans=(), dead=("cache_stats",), used=10, exports=190,
+    def snap(dart=100, tok=5, orphans=(), dead=("local_recent_songs",), used=10, exports=190,
              ok=True, workflow_missing=None):
         return {
             "ok": ok,
@@ -513,7 +508,7 @@ def cmd_selftest(args) -> int:
         ("总闸与别名等价", snap(workflow_missing=equivalent), 0),
         ("例外涨数", snap(tok=6), 1),
         ("门禁孤儿", snap(orphans=["docs"]), 1),
-        ("新死出口", snap(dead=("cache_stats", "brand_new_export")), 1),
+        ("新死出口", snap(dead=("local_recent_songs", "brand_new_export")), 1),
         ("统计读到 0(空夹具)", snap(used=0), 1),
         ("口径自检失败", snap(ok=False), 1),
         ("门禁被删", {**snap(), "gates": {"subcommands": ["verify"], "orphans": []}}, 1),

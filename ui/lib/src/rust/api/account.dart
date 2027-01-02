@@ -11,7 +11,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `account_remove_from_store`, `accounts_of`, `builtin_account`, `cookie_has_music_u`, `credential_status_dto`, `logout_on`, `logout_store`, `persist_login`, `session_snapshot`, `store_handle`, `switch_on`, `sync_active_on`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `fmt`, `fmt`
-// These functions are ignored (category: IgnoreBecauseExplicitAttribute): `commit`, `consent_plaintext_storage`, `snapshot`
+// These functions are ignored (category: IgnoreBecauseExplicitAttribute): `commit`, `snapshot`
 // These functions are ignored (category: IgnoreBecauseNotAllowedOwner): `commit`, `snapshot`
 
 /// 个人主页资料(背景图/头像/签名/关注数). 需要登录.
@@ -106,7 +106,6 @@ Future<CredentialStatusDto> credentialStatus() =>
 
 /// Android 启动时、rust.init 之前调用: 用 Keystore 现存条目激活凭据桥.
 /// 幂等(重复调用合并); 未激活时 open_backend 的 android 分支走既有同意门.
-/// 见 docs/android-keystore-wiring-design.md.
 Future<void> credentialRestore({required List<CredentialEntryDto> entries}) =>
     RustLib.instance.api.crateApiAccountCredentialRestore(entries: entries);
 
@@ -263,8 +262,7 @@ class CloudUploadResult {
           instant == other.instant;
 }
 
-/// Android Keystore 桥(lane p1, 方案 B): Keystore 里的一条凭据.
-/// key 为 CredentialKey::id() 形式("session" / "account:uid").
+/// Android Keystore 桥：Keystore 里的一条凭据。
 class CredentialEntryDto {
   final String key;
   final String value;

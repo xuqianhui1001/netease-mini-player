@@ -1,6 +1,6 @@
 //! Android Keystore 的 Rust 侧桥接后端（lane p1, 方案 B "写穿 + 写后缓冲"）.
 //!
-//! 见 docs/android-keystore-wiring-design.md: Rust 内存 BTreeMap 是**权威**,
+//! Rust 内存中的 BTreeMap 提供同步读写，
 //! Dart 经 FFI 拉走 pending 并落 Android Keystore(`ncm/keystore` 通道).
 //!
 //! 为什么不用 cfg(target_os = "android") 圈死: 纯内存实现无平台依赖,

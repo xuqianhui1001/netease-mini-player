@@ -5,9 +5,7 @@ import 'layout.dart';
 import 'i18n/i18n.dart';
 
 // ---------------------------------------------------------------------------
-// 视图模型 —— 纯 Dart, 语义对齐 Rust search_multimatch 的 DTO
-// (docs/archive/api-notes-full-20261119.md). 这里刻意不 import rust: 组件与桥解耦,
-// 之后由上层把 Rust DTO 转成这些 view 类型.
+// 上层将 Rust search_multimatch DTO 转为纯 Dart 视图模型，组件无需依赖桥。
 // ---------------------------------------------------------------------------
 
 /// 命中的艺人实体.

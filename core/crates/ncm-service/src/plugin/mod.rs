@@ -6,8 +6,7 @@
 //! 开启必须显式调 `Core::plugin_set_enabled(true)`.
 //!
 //! 路由纪律: `ScriptProvider::id()` 恒为 `"script"`, 所以插件 provider **不进**
-//! `ncm_provider::ProviderRegistry`, 一律按**插件 id** 走 [`host::PluginHost::provider`]
-//! (见 `registry.rs` 头注释与 `docs/archive/remaining-batches-2026-11-26.md` §11.C).
+//! `ncm_provider::ProviderRegistry`，按插件 id 走 [`host::PluginHost::provider`]。
 //!
 //! 依赖方向: `ncm-service -> ncm-plugin`(plugin 只依赖 ncm-domain/ncm-provider, 无环).
 //!

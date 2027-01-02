@@ -5,7 +5,6 @@
 //! 2. 把 vendor 的 ncm-api-rs 包成我们的 Provider
 
 // 对外面收口: 内部实现一律 `pub(crate)`, 真正对外的项在下面逐个 `pub use`.
-// 见 `.pi/plans/order-lazy-ia-20261209/PLAN.md` §5 的 R1 / `audit/d-backend.md` §3.
 #![deny(unreachable_pub)]
 
 // 按域切分的真实实现(PLAN R2 的目录分域, 见 `audit/d-backend.md` §3)。
@@ -33,8 +32,7 @@ pub mod loudness_store;
 // `NeteaseProvider` / `thread_id_for` 两个 re-export; 因为唯一的外部消费者(`ncm-ffi`)
 // R3 已改走 [`Core::builtin_account`], 模块本身降为 crate 内可见(对外用 `ncm_service::NeteaseProvider`)。
 pub(crate) mod netease;
-// 插件宿主: 四端同一份实现(2026-11-21 起 Android 走构建期 bindgen,
-// 见 docs/audit/2026-11-21-plugin-android-crosscompile.md)。
+// Android 构建时的插件绑定见 tools/android-bindgen-env.sh。
 pub mod plugins;
 pub mod read_cache;
 pub mod ttml_source;

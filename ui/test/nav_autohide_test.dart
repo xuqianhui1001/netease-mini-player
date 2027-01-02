@@ -1,6 +1,6 @@
 // 底部导航「随滚动收起 / 上滑唤回」的回归(2026-12-13 用户反馈 4)。
 //
-// 口径见 lib/src/nav_autohide.dart 与 .pi/plans/feedback-20261213/PLAN.md §1.4:
+// 对应 lib/src/nav_autohide.dart：
 //   · 内容同方向累计下滑 >= 24dp ⇒ 收起; 上滑 >= 24dp ⇒ 唤回; 近顶一律显示;
 //   · 收起只吃掉 nav 那一条, 播放条不参与(高度不变);
 //   · resetKey 变(换 tab)立即复位为显示; nav == null 时零几何变化;

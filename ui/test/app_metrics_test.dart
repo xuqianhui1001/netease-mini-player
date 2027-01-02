@@ -1,4 +1,4 @@
-// 自适应留白 helper 的纯函数回归(2026-12-02, 设计稿 `.pi/plans/adaptive-metrics-20261202.md`)。
+// 自适应留白的纯函数回归。
 //
 // 只喂 MediaQueryData, 不 pump widget —— AppMetrics.fromMediaQuery 就是为了这一步存在的。
 // 盯四件事:

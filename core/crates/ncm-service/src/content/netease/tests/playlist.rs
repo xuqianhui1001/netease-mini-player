@@ -4,7 +4,7 @@ use crate::content::netease::*;
 use ncm_provider::ProviderErrorKind;
 use serde_json::json;
 
-/// ---- 歌单写接口 parse(2026-11-10 实测样例, 见 docs/archive/api-notes-full-20261119.md) ----
+/// 歌单写接口的响应解析。
 #[test]
 fn created_playlist_from_top_level_id() {
     let body = json!({"code":200,"id":18580697682u64,"playlist":{"adType":0,"anonimous":false,

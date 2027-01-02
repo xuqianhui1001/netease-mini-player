@@ -1,16 +1,11 @@
 #!/usr/bin/env bash
 # 文档门: 相对链接死链 + docs/ 根目录索引覆盖率。
 #
-# 为什么要有这道门(2026-11-19): docs/ 在两天里做了 3 次大批量搬迁/合并(31 份 plans 归档、
-# 10 份批次笔记合成 1 份、5 份根目录归档件移入 archive/), 每次都靠临时脚本自证一次,
-# 临时脚本随 /tmp 一起没了 ⇒ 下一次搬迁又得现写。这道门把那次自证固化下来。
-#
 # 两条检查(都只看**相对** markdown 链接, 外链/锚点不校验):
 #   ① 死链: `docs/**/*.md` 与仓库根目录的**所有** `*.md`(README / README.en / CONTRIBUTING /
 #      AGENTS / THIRD_PARTY_NOTICES)里的 `[text](path)` / `![alt](path)` 的
 #      **文件部分**必须存在(锚点 `#fragment` 丢弃后再判; 目录链接要求目录存在)。
 #   ② 索引: `docs/` 根(**不递归**)的每个 `.md` 都必须被 `docs/README.md` 链接到。
-#      `docs/archive/**` 只查 ①, 不强制进索引(归档件本来就只留痕)。
 #
 # 白名单: `tools/docs-gate-allowlist.txt`, 每条 `kind | subject | 理由`, 理由必填 ——
 # 没有理由的行会被当语法错误直接 FAIL, 不允许「静默跳过」。
@@ -190,15 +185,10 @@ def main():
 
     # --fix-index: 只打印建议行, 不改文件
     if MODE == "fix-index" and missing_index:
-        print("建议在 docs/README.md 对应分节补上(用途/最后更新请自行填实):")
+        print("建议在 docs/README.md 对应分节补上用途:")
         for path in missing_index:
             name = os.path.basename(path)
-            titles = {
-                "PROGRESS.md": "进度总账",
-                "remaining-batches.md": "待办与分批规划",
-                "README.md": "文档索引",
-            }
-            print(f"| [{name}]({name}) | {titles.get(name, '<一句话用途>')}。**活跃** | <YYYY-MM-DD> |")
+            print(f"| [{name}]({name}) | <一句话用途> |")
 
     if violations:
         print("FAIL docs-gate")

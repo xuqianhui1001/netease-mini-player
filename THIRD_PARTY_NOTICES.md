@@ -14,24 +14,25 @@ WTFPL 与 MIT 均为宽松许可且互相兼容:允许使用、修改、再许�
 
 ## 2. 运行期依赖
 
-### Rust(`cargo metadata` 全量盘点,~310 个 crate)
+### Rust
 
-| 许可 | 数量 | 代表 |
-|---|---|---|
-| MIT OR Apache-2.0(含等价写法) | ~200 | `reqwest` `serde` `tokio` `rustls` 等 |
-| MIT(单一) | ~50 | `flutter_rust_bridge` 生态等 |
-| **MPL-2.0** | 16 | `symphonia` 全家(Linux 解码链) |
-| Unicode-3.0 | 18 | `icu_*`(经 `url`/`idna` 引入) |
-| BSD-3-Clause | 1 | `subtle` |
-| CDLA-Permissive-2.0 | 1 | `webpki-roots`(根证书数据) |
-| Zlib / ISC / 0BSD / Unlicense | 若干 | 均为宽松许可 |
-| WTFPL | 1 | 见上表 `ncm-api-rs` |
+在 [core](core/) 下运行 `cargo metadata --locked --format-version 1` 可按锁文件查看依赖版本、许可表达式与许可文件路径。完整依赖图还包括开发依赖及其他平台专用组件，并非每个包都会分发全部依赖。示例：
+
+| 许可 | 组件示例 |
+|---|---|
+| MIT OR Apache-2.0 | `reqwest`、`serde`、`rodio` |
+| MIT | `flutter_rust_bridge`、`tokio`、`rquickjs` |
+| Apache-2.0 | `cpal` |
+| MPL-2.0 | `symphonia` 解码链 |
+| Unicode-3.0 | `icu_locale_core` 等 |
+| BSD-3-Clause | `subtle` |
+| CDLA-Permissive-2.0 | `webpki-roots`（根证书数据） |
+| WTFPL | 上述 `ncm-api-rs` |
 
 - **MPL-2.0(symphonia)**:文件级弱 copyleft,仅在**修改了它自己的源文件**时才需要公开对应文件;
   本项目未修改 symphonia 源码,只做链接与打包。
 - `r-efi` 标称 `MIT OR Apache-2.0 OR LGPL-2.1-or-later`,本项目使用 MIT/Apache 分支。
-- `allo-isolate` 的 `Cargo.toml` 把 `license` 字段误写成占位串 `L,I,C,E,N,S,E`;
-  其仓库实际为 MIT,任何自动审计工具报错属误报。
+- `allo-isolate` 使用 `license_file` 字段，需查看对应版本的许可文件而非仅检查 `license`。
 - 各 crate 的完整许可文本随 crate 源码分发(见 `~/.cargo/registry/src/*/<name>-<ver>/LICENSE*`)。
 
 ### Dart / Flutter
@@ -39,11 +40,11 @@ WTFPL 与 MIT 均为宽松许可且互相兼容:允许使用、修改、再许�
 | 组件 | 许可 |
 |---|---|
 | Flutter SDK、`flutter_rust_bridge` | BSD-3-Clause / MIT |
-| `material_ui` 1.12.0(运行期)、`cupertino_ui` 1.1.7(仅 dev/测试) —— Flutter 官方 Material / Cupertino 库, 3.50.1 起从 SDK 拆成 pub 包 | BSD-3-Clause(Copyright 2013 The Flutter Authors) |
+| `material_ui`（运行期）、`cupertino_ui`（仅 dev/测试），版本见 [pubspec.lock](ui/pubspec.lock) | BSD-3-Clause(Copyright 2013 The Flutter Authors) |
 | `qr_flutter`、`qr`(分享卡片二维码) | BSD-3-Clause |
 | `material_color_utilities` | Apache-2.0 |
 
-随包字体(桌面 bundle 内, 仅 arm64 Linux 作主字体):
+随包字体（仅在 Linux arm64 作主字体）:
 
 | 组件 | 许可 |
 |---|---|

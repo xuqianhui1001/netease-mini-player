@@ -12,8 +12,7 @@ Windows 安装包(Inno Setup)资产目录。
 - **来源**: <https://raw.githubusercontent.com/jrsoftware/issrc/is-7_1_1/Files/Languages/ChineseSimplified.isl>
   (jrsoftware/issrc tag `is-7_1_1`,发布于 2026-10-28;该语言文件自 Inno Setup 7.x 起从
   `Files/Languages/Unofficial/` 转正为官方内置,文件头标注 6.5.0+ 兼容)
-- **为什么随包携带**: Chocolatey 的 `innosetup` 包当前仍是 **6.7.1**,其官方安装包
-  **不包含** ChineseSimplified.isl(v0.3.1 的 Windows job 因此编译失败过);7.x 起才内置。
+- **为什么随包携带**: 兼容未内置简体中文语言包的编译器。是否需要复制由 [Release 工作流](../../.github/workflows/release.yml)检查。
 - **维护者/版权**: 翻译维护 Zhenghan Yang (Kira) <847320916@QQ.com>,
   <https://github.com/kira-96/Inno-Setup-Chinese-Simplified-Translation>;
   随 Inno Setup 仓库许可(见 issrc LICENSE)再分发。
@@ -46,5 +45,5 @@ cd ui; flutter build windows --release
 ```
 
 `.github/workflows/windows.yml` 与 `release.yml` 的 `windows-latest` 腿会自动跑
-`tools/fetch-webview2-sdk.ps1`(固定版本 `Microsoft.Web.WebView2 1.0.2903.40`)。
+`tools/fetch-webview2-sdk.ps1`（SDK 版本见[下载脚本](../../tools/fetch-webview2-sdk.ps1)）。
 若 CI 日志出现 `WebView2 SDK found ...` 即表示真实现已编入。

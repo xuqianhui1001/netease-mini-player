@@ -49,7 +49,7 @@ typedef OpenPlaylistHandler = Future<void> Function(rust.Playlist playlist);
 class PlaybackBridge {
   PlaybackBridge._();
 
-  /// 全局唯一实例。刻意不用依赖注入框架(见 docs/archive/plans-2026-11/arch-audit-frontend-2026-11-15.md §3.5)。
+  /// 共享的播放桥。
   static final PlaybackBridge instance = PlaybackBridge._();
 
   PlaySongsHandler? _playSongs;

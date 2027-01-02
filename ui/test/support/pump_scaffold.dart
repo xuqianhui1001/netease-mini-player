@@ -1,6 +1,6 @@
 // 四象限夹具: 一次 pump 把「系统 inset × 字号」两个维度摊开。
 //
-// 为什么需要(回归考古 §3/§6, 见 .pi/plans/golden-line-20261213/REGRESSION-ARCHAEOLOGY.md):
+// 使用场景：
 //   · 艺人页 tab 头空白(2026-12-09 引入 / 12-12 修): 状态栏高度被 pinned SliverAppBar
 //     与内层 ListView 各吃一次。当时**所有**夹具都是 `padding = 0`, 于是「多出来的一条
 //     37dp 空白」在测试里几何上根本不存在 —— 夹具把「看不见」当成了「不存在」。

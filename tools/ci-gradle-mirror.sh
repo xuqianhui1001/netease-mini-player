@@ -3,7 +3,7 @@
 #
 # 背景: GitHub 共享 runner 的出口 IP 会被 Maven Central 限流(429 Too Many Requests), Gradle 在
 # 配置阶段就失败 ⇒ 先把内联在下面的 init 脚本写到 `$GRADLE_USER_HOME/init.d/`,
-# 再跑构建。**不改** ui/android/settings.gradle.kts 的仓库顺序(纪律见 .pi/memory/notes-build.md)。
+# 再跑构建。保持 ui/android/settings.gradle.kts 的仓库顺序。
 #
 # 用法:
 #   bash tools/ci-gradle-mirror.sh install     # 仅在 GITHUB_ACTIONS=true 时真的安装(本地 no-op)
@@ -25,7 +25,7 @@ write_init_script() {
 // 报 `Could not GET .../kotlin-gradle-plugins-bom-*.pom → 429 Too Many Requests`, Gradle 在**配置阶段**
 // 直接失败(测试压根没跑)。同一次 run 里 Rust/Flutter/APK/Linux 全绿 ⇒ 与提交内容无关。
 //
-// 纪律(见 .pi/memory/notes-build.md):
+// 仓库选择：
 //  - **只加仓库**, 不删/不重排 `settings.gradle.kts` 里已有的 google()/mavenCentral()/gradlePluginPortal()。
 //  - **只在 CI 生效**: 由 tools/ci-gradle-mirror.sh 装进 `$GRADLE_USER_HOME/init.d/`(仅 GITHUB_ACTIONS=true),
 //    本机开发继续走各自国内镜像, 不受影响。

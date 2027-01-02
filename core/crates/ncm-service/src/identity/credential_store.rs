@@ -1,4 +1,4 @@
-//! 凭据存储: 抽象后端 + 策略门(2026-11-11, 基于 docs/archive/credential-storage-options.md §3 的地基).
+//! 凭据存储：系统后端选择、用户授权与迁移。
 //!
 //! 目标: 登录凭据(MUSIC_U 等登录键)不再进明文 JSON; 设备指纹 cookie 仍留在
 //! identity.json(指纹不是凭据, 且按风控纪律必须持久化).
@@ -7,7 +7,7 @@
 //! - P0 Windows: DPAPI([DpapiStore], 绑定 Windows 账户, 近零依赖)
 //! - P1 Android Keystore / P2 Linux secret-service: 只需实现 [CredentialStore]
 //!   trait + 在 [open_backend] 里按 target_os 分派, 不用动 identity.rs/FFI.
-//! - 所有平台统一同意门(见 .pi/plans/credential-storage-policy.md): 系统后端
+//! - 所有平台统一检查用户同意状态：系统后端
 //!   (DPAPI / Keystore / secret-service / Apple Keychain)不可用、被拒绝或锁定时,
 //!   上报可见状态并默认拒绝写入登录凭据; 只有用户明确同意
 //!   (credential_policy.json 的 plaintextConsent=true)才允许退回 0600 明文

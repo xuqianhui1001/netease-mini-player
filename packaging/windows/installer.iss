@@ -10,7 +10,7 @@
 #define AppName "轻音 MiniNCM"
 #define AppExe "minincm.exe"
 #define AppPublisher "MiniNCM"
-#define AppUrl "https://github.com/xiaquwan1001/netease-mini-player"
+#define AppUrl "https://github.com/xuqianhui1001/netease-mini-player"
 #define SrcDir "..\..\ui\build\windows\x64\runner\Release"
 
 [Setup]

@@ -1,5 +1,5 @@
 name: minincm
-description: "A new Flutter project."
+description: "MiniNCM, a cross-platform NetEase Cloud Music client."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -63,7 +63,7 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # CJK 兜底字体: **只给 arm64 Linux**(引擎缺 fontconfig ⇒ 中文全空, 见 assets/fonts/README.md)。
+  # 在 Linux arm64 作为主字体，来源与许可见 assets/fonts/README.md。
   # 注册成家族后引擎走 asset 加载, 不依赖 fontconfig; 其它平台由 platform_font.dart 决定不启用。
   fonts:
     - family: MiniNcmCjk

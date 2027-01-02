@@ -60,20 +60,9 @@
 #                                          # + 七道 checker + flutter-test + android-unit + android-lint);
 #                                          # 带 NCM_INSTRUMENTED=1 时额外跑 android-instrumented
 #
-# 口径约定(改之前先读 .pi/memory/notes-build.md):
-#   · 测试标签: 只排除 network(需要真实凭据)。golden **必须跑** —— 它靠 CI 的
-#     fonts-noto-cjk + 固定 Flutter 3.50.1 渲染, 是本项目唯一的像素级回归网。
-#   · 静态检查用 `dart analyze` 而不是 `flutter analyze`: 本机 flutter analyze 会
-#     稳定 SIGSEGV(analysis server 的 Dart VM 在并发标记 GC 崩, 2026-11-09 实测),
-#     两者同一套 lint 规则, 真 error 一样阻塞。
-#   · 版本号只有 ui/pubspec.yaml 一处事实来源(X.Y.Z = versionName, +N = versionCode),
-#     kAppVersion 由 tools/bump-version.sh 同步。
-#   · Android 侧静态检查/单测只用 AGP 自带能力(:app:lintDebug + :app:testDebugUnitTest),
-#     不引 ktlint/detekt 插件(平台审计明确排除自建静态检查栈)。lint **已 0 error**
-#     (2026-11-18: 66 × media3 UnsafeOptInUsageError 收口到类级 @OptIn/@UnstableApi,
-#     LoginActivity 的 onBackPressed 迁到 OnBackPressedDispatcher), 已进 verify;
-#     不许用 lint-baseline/lint.xml 掩盖, 也不许把 error 重新放回 continue-on-error
-#     (细节见 notes-wip.md)。
+# 测试只排除 network，保留 golden。静态检查用 dart analyze。
+# 版本号取自 ui/pubspec.yaml，tools/bump-version.sh 同步 kAppVersion。
+# Android 用 AGP 自带的 :app:lintDebug 和 :app:testDebugUnitTest。
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -204,7 +193,7 @@ cmd_i18n_live() {
 }
 
 # 文档门: docs/**/*.md + 仓库根所有 *.md 的相对链接死链, 以及 docs/ 根文件的索引覆盖
-# (docs/archive/** 只查链接不查索引)。存量豁免只走 tools/docs-gate-allowlist.txt(理由必填)。
+# 存量豁免见 tools/docs-gate-allowlist.txt。
 cmd_docs() {
   echo "+ bash tools/check-docs.sh"
   bash "$ROOT/tools/check-docs.sh"

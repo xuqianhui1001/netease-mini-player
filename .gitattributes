@@ -1,6 +1,5 @@
-# GitHub 语言统计口径:第三方移植与 v1 历史存档不计入本项目主语言
+# GitHub 语言统计口径:第三方移植不计入本项目主语言
 core/vendor/**   linguist-vendored
-legacy/**        linguist-vendored
 references/**    linguist-vendored
 docs/**          linguist-documentation
 

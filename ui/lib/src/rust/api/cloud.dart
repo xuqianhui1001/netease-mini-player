@@ -8,8 +8,6 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored (category: IgnoreBecauseExplicitAttribute): `cloud_song_url`
-
 /// 音乐云盘列表(需要登录). offset 翻页.
 Future<CloudPage> userCloud({required int limit, required int offset}) =>
     RustLib.instance.api.crateApiCloudUserCloud(limit: limit, offset: offset);

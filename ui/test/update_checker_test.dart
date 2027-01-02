@@ -30,8 +30,7 @@ String releaseJson({
       'browser_download_url': 'https://example.com/tgz',
     },
   ],
-  String htmlUrl =
-      'https://github.com/xiaquwan1001/netease-mini-player/releases/tag/v9.9.9',
+  String htmlUrl = '$kGithubUrl/releases/tag/v9.9.9',
 }) {
   return jsonEncode({
     'tag_name': tag,
@@ -291,11 +290,7 @@ void main() {
         currentVersion: '0.2.1',
         platform: TargetPlatform.android,
       );
-      expect(
-        info!.downloadUrl,
-        'https://github.com/xiaquwan1001/netease-mini-player'
-        '/releases/tag/v9.9.9',
-      );
+      expect(info!.downloadUrl, '$kGithubUrl/releases/tag/v9.9.9');
     });
 
     test('iOS / macOS 无匹配资产时不推荐 Linux 包或混合发布页', () async {
@@ -449,7 +444,9 @@ void main() {
       expect(client.requests, hasLength(1));
     });
 
-    const page = '$kGithubUrl/releases/tag/v9.9.9';
+    // 旧仓名的 latest 会先 301 到新仓名；备用检查只请求一次，不跟随跳转。
+    const repo = 'xuqianhui1001/netease-mini-player';
+    const page = 'https://github.com/$repo/releases/tag/v9.9.9';
     for (final status in [403, 429]) {
       test('共享代理出口 API 限流 $status: 同一客户端只探测官方发布页跳转', () async {
         final client = FakeHttpClient(
@@ -463,8 +460,11 @@ void main() {
           client: client,
         );
         expect(client.requests, [
-          ('GET', Uri.parse(kLatestReleaseApi)),
-          ('HEAD', Uri.parse('$kGithubUrl/releases/latest')),
+          (
+            'GET',
+            Uri.parse('https://api.github.com/repos/$repo/releases/latest'),
+          ),
+          ('HEAD', Uri.parse('https://github.com/$repo/releases/latest')),
         ]);
         expect(client.followRedirects, isFalse);
         expect(info!.latest, 'v9.9.9');

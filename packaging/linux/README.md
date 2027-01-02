@@ -2,7 +2,7 @@
 
 三个产物: **tar.gz**(纯 bundle 归档) / **deb**(Ubuntu 22.04+) / **AppImage**(通用)。
 
-## id 与数据目录(P-18 后半, 2026-11-17)
+## 应用标识与数据目录
 
 桌面端只有**一个**标识串, 四处必须完全一致, 改一处就要改全部:
 
@@ -16,8 +16,7 @@
 `build-deb.sh` / `build-appimage.sh` 都会先从 `ui/linux/CMakeLists.txt` 读 `APPLICATION_ID`
 并与脚本内的 `APPID` 比对, 不一致直接报错退出(免得打出一个任务栏不归组的包)。
 
-**不动的两个名字**: 二进制名 `minincm`(deb 包名只能是全小写)与 Android 的
-`applicationId com.minincm.minincm.dev`。
+二进制和 deb 包名为 `minincm`。GitHub 地址变更不改变桌面应用标识或数据目录。
 
 用户数据目录跟着 id 走: `~/.local/share/io.github.xiaquwan1001.MiniNCM`;
 老版本的 `~/.local/share/ncm` 在升级后首次启动时由 `ncm-service::fsutil` **一次性迁移**
@@ -73,7 +72,7 @@ ARCH=arm64 BUNDLE=/path/to/arm64/bundle bash packaging/linux/build-deb.sh dist
 - deb 脚本会先用 `nm -D` 检查 minincm 是否引用 GLib 2.80 才有的符号
   (`g_once_init_*_pointer`), 有则拒绝打包(Ubuntu 22.04 起不来, 见 issue #2)。
 
-### 托盘 / 关闭到托盘的运行期依赖(lane/tray-close)
+### 托盘 / 关闭到托盘的运行期依赖
 
 「点关闭按钮隐藏到系统托盘」需要 **libayatana-appindicator3**(StatusNotifier 客户端库):
 
@@ -148,13 +147,6 @@ file dist/MiniNCM-*-linux-aarch64.AppImage          # 应显示 ARM aarch64
 APPIMAGE_ARCH=x86_64 bash packaging/linux/build-appimage.sh "$PWD/dist-badarch"
 ```
 
-### CI 资产对应关系(v0.4.0)
+### 发布与元数据
 
-| 产物 | job / runner | 状态 |
-|---|---|---|
-| tar.gz (x64) | linux x64 job | ✅ release workflow 自动 |
-| tar.gz (arm64) | ubuntu-24.04-arm | ✅ release workflow 自动 |
-| deb (amd64) | linux x64 job | ✅ release workflow 自动 |
-| deb (arm64) | ubuntu-24.04-arm | ✅ release workflow 自动 |
-| AppImage (x86_64) | linux x64 job | ✅ release workflow 自动 |
-| AppImage (aarch64) | — | ⚠️ **未进 release workflow**, 只能本地手动构建; arm64 上构建/运行未验证, 验证通过后再加 CI job |
+[Release](../../.github/workflows/release.yml) 为 x64 和 arm64 生成 tar.gz 与 deb，仅为 x64 生成 AppImage。两种安装包共用 [AppStream 生成脚本](install-metainfo.sh)，版本来自 `ui/pubspec.yaml`，日期优先使用 `SOURCE_DATE_EPOCH`，其次使用源码提交时间，非 Git 构建回退到构建时间。

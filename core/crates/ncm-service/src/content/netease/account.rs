@@ -247,8 +247,7 @@ pub(crate) fn parse_profile_detail(body: &Value) -> ProfileDetail {
 ///
 /// 官方 code(官方 PC 客户端 bundle `hybrid/chunks/118.js` 的 `checkQRCodeLogin`):
 /// 800 过期 / 801 待扫 / 802 已扫待确认 / 803 成功 / **8821 需过易盾验证**。
-/// **803 的登录凭据不在 body 里, 而在响应的 Set-Cookie 中** —— 这是整个桌面端登录
-/// 能绕开 WebView 的关键(见 docs 与 .pi/memory/HINDSIGHT.md).
+/// 803 的登录凭据来自响应的 Set-Cookie，不在 body 里。
 ///
 /// 未知 code **不 panic 也不当成登录失败**: 落到 [`QrLoginState::Unknown`] 并打一行日志,
 /// 原始值留在 `QrLoginCheck::code` 里供排障(官方 bundle 对未知 code 也只是 `status=error`)。

@@ -1,23 +1,8 @@
 //! 云盘(音乐云盘)大文件分片上传: 分片规划(纯函数) + 传输无关的分片引擎 + 接缝.
 //!
-//! ## 为什么这里没有「真实分片端点」
-//!
-//! 2026-11-19 静态核实了本地全部上游参考(`references/api-enhanced`、vendor `ncm-api`、
-//! `legacy/plugins/lx-music`):
-//!
-//! - 音乐云盘桶 `jd-musicrep-privatecloud-audio-public` 的唯一上传路径是**单请求整文件**:
-//!   `POST <lbs.upload[0]>/<bucket>/<objectKey>?offset=0&complete=true&version=1.0`
-//!   (`plugins/songUpload.js` 与 `module/cloud_upload_token.js` 各自拼了一次, 参数完全一致)。
-//! - 全仓唯一带 `?uploads` / `partNumber=` / `uploadId=` 的分片流程在 `module/voice_upload.js`,
-//!   但它打的是**另一个桶**(`ymusic`, 主机 `ymusic.nos-hz.163yun.com`, `nos_product: 0`,
-//!   `type: "other"`, 还额外走 voice workbench 两支接口), 与音乐云盘不同桶、不同产线、
-//!   不同收尾流程 ⇒ 参数不可照搬。
-//! - vendor 里没有任何 `offset=` / `partNumber` 相关代码; `cloud_upload_complete` 只做
-//!   `/api/upload/cloud/info/v2` + `/api/cloud/pub/v2`(即我们已实现的第 ④⑤ 步)。
-//!
-//! 所以本模块**只落地有把握的部分**: 分片怎么切、怎么顺序传、单片失败怎么办、断点怎么续、
-//! 进度怎么报 —— 这些与 HTTP 形状无关; 真正的 NOS 分片/合并请求留给 [`ChunkUploader`] 的
-//! 实现, 生产路径(`netease::cloud::cloud_upload`)暂时仍是单请求。
+//! 生产路径在 `content/netease/cloud.rs`，目前一次上传完整文件。本模块只提供分片规划、
+//! 进度、重试和断点续传逻辑；没有接入音乐云盘的分片传输实现。其他桶的协议不能用来
+//! 推断音乐云盘也支持相同的初始化、分片和合并操作。
 //!
 //! ## TODO(接线前必须补齐的证据)
 //!
@@ -33,13 +18,8 @@
 //! 4. **服务端单请求上限**: 单请求路径到底能传多大(上传一个略超阈值的文件看服务端返回码)。
 //!    没有这个数字, `netease::cloud::CLOUD_SINGLE_SHOT_CEILING` 只能保持 `None`, 分片分支永远不会被选中。
 //!
-//! 验证方式(**需真人 + 真机/代理**): 官方客户端上传一个明显超过单请求上限的文件到音乐云盘,
-//! 用 mitm(证书装到设备)或 Windows 侧 Fiddler 抓 HTTPS, 记录 ①②③; ④ 用我们自己的
-//! `cloud_upload` 逐步加大文件复现。
-//!
-//! 证据到手后: ① 在本模块实现 `NosAppendUploader` 或 `NosMultipartUploader`(端点/参数只出现在
-//! 这一个类型里) ② 在 `netease::cloud` 的 `UploadPlan::Chunked` 分支接线 ③ 把假 HTTP 服务测试从
-//! 「单请求序列」扩到「分片→合并→info」 ④ 把 `CLOUD_SINGLE_SHOT_CEILING` 从 `None` 换成实测值。
+//! 接入时用 [`ChunkUploader`] 实现传输，为 [`UploadPlan::Chunked`] 补全端到端测试，
+//! 覆盖合并、失败重试和恢复后发布。
 
 use ncm_provider::{BoxFuture, ProviderError, ProviderResult};
 

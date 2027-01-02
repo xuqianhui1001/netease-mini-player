@@ -1,6 +1,6 @@
 // 夹具四象限: 3 个骨架页 × (insets 0|37) × (字号 1.0|1.625)。
 //
-// 为什么需要 —— 回归考古 A 类(.pi/plans/golden-line-20261213/REGRESSION-ARCHAEOLOGY.md):
+// 覆盖以下组合：
 //   §3 艺人页 tab 头空白 = 状态栏 inset 被吃两次(pinned SliverAppBar 一次, 内层
 //   `ListView` 由 `ScrollView.buildSlivers` 又补一次), 而当时的夹具 `padding = 0`,
 //   把触发条件抹掉了。§6 同构: golden 夹具字体只挂 theme, 字号恒 1.0。

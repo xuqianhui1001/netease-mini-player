@@ -1,6 +1,5 @@
 //! `RecommendProvider` — 推荐与发现: 日推/私人FM/新歌新碟/相似/曲风/榜单/历史推荐。
 //!
-//! 归类口径与拆分理由见 `docs/remaining-batches.md` §12.2;
 //! 组合面仍是 `crate::r#trait::Provider`(超 trait), 调用点不变.
 
 use crate::error::{ProviderError, ProviderResult};

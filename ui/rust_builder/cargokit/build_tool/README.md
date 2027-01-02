@@ -1,5 +1,3 @@
-/// This is copied from Cargokit (which is the official way to use it currently)
-/// Details: https://fzyzcjy.github.io/flutter_rust_bridge/manual/integrate/builtin
+# Cargokit build tool
 
-A sample command-line application with an entrypoint in `bin/`, library code
-in `lib/`, and example unit test in `test/`.
+[Entry point](bin/build_tool.dart) for the vendored [Cargokit integration](https://fzyzcjy.github.io/flutter_rust_bridge/manual/integrate/builtin). The [builder](lib/src/builder.dart) invokes Cargo for the selected platform.

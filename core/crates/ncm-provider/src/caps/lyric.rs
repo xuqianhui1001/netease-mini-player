@@ -1,6 +1,5 @@
 //! `LyricProvider` — 歌词(逐行 LRC / 逐字 YRC)。
 //!
-//! 归类口径与拆分理由见 `docs/remaining-batches.md` §12.2;
 //! 组合面仍是 `crate::r#trait::Provider`(超 trait), 调用点不变.
 
 use crate::error::{ProviderError, ProviderResult};

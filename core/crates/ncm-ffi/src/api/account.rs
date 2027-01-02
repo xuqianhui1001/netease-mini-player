@@ -407,26 +407,7 @@ pub fn credential_status() -> Result<CredentialStatusDto, FfiError> {
     Ok(credential_status_dto(guard.credential_status()))
 }
 
-/// 用户明确同意/撤销"0600 明文回退". 同意后立刻重建后端并补跑迁移.
-///
-/// 只在没有系统钥匙串的平台(Android/Linux 的 P1/P2 未落地前)才有意义;
-/// Windows 走 DPAPI, 不需要这个开关。
-// UI 未用(2026-11-20 审计 7.2) ⇒ `#[frb(ignore)]` 观察期已过, **结论: 待产品决策**
-// (2026-11-22 审计 C 收口, 分类见 docs/api-coverage.md「待产品决策(2)」): 凭据明文回退的
-// 「同意门」在 UI 侧还没落地, 落地时去掉 `#[frb(ignore)]` 复用本函数, 不要重写一遍。
-#[frb(ignore)]
-pub fn consent_plaintext_storage(consent: bool) -> Result<CredentialStatusDto, FfiError> {
-    // 策略落盘 + 后端探测(2s 上限) + 迁移全在锁外: 见本文件「锁纪律」注释
-    let _write = IDENTITY_WRITE.lock()?;
-    let store = store_handle()?;
-    store
-        .set_plaintext_consent(consent)
-        .map_err(FfiError::from)?;
-    Ok(credential_status_dto(store.credential_status()))
-}
-
-/// Android Keystore 桥(lane p1, 方案 B): Keystore 里的一条凭据.
-/// key 为 CredentialKey::id() 形式("session" / "account:uid").
+/// Android Keystore 桥：Keystore 里的一条凭据。
 #[derive(Debug, Clone)]
 pub struct CredentialEntryDto {
     pub key: String,
@@ -443,7 +424,6 @@ pub struct CredentialOpDto {
 
 /// Android 启动时、rust.init 之前调用: 用 Keystore 现存条目激活凭据桥.
 /// 幂等(重复调用合并); 未激活时 open_backend 的 android 分支走既有同意门.
-/// 见 docs/android-keystore-wiring-design.md.
 pub fn credential_restore(entries: Vec<CredentialEntryDto>) -> Result<(), FfiError> {
     let converted: Vec<(String, String)> = entries.into_iter().map(|e| (e.key, e.value)).collect();
     ncm_service::credential_channel::activate(converted);

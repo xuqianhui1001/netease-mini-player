@@ -36,8 +36,7 @@ const MAX_RETAINED_LOGS: usize = 512;
 /// 每个插件的调用队列深度(**不含正在执行的那一次**).
 ///
 /// 满则立即拒绝(`network` + 可重试), 而不是让调用方无限排队 —— 排队会叠加起播延迟,
-/// 且 worker 线程本来就是串行的, 排再长也不会更快. 见
-/// `docs/audit/2026-11-21-plugin-isolation-phase2.md` 切片 B.
+/// worker 串行执行，排更长的队列不会提高吞吐。
 const CALL_QUEUE_DEPTH: usize = 2;
 
 /// 装载一个脚本插件所需的全部外部依赖(宿主注入).

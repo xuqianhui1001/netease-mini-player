@@ -82,13 +82,7 @@ install -m644 "$ROOT/packaging/linux/minincm.png" \
 # AppStream: **本地 deb 预览**(文件管理器/软件中心双击查看)显示的中文名与图标来自这里.
 # dpkg 的包名必须是全小写 minincm, 改不了; 展示名只能靠 AppStream + desktop 文件.
 METAINFO="$PKG/usr/share/metainfo/$APPID.metainfo.xml"
-install -m644 "$ROOT/packaging/linux/$APPID.metainfo.xml" "$METAINFO"
-# 版本号跟 pubspec 走(源文件里留一个可校验的占位版本, 发布时覆盖成真版本)
-sed -i "s|<release version=\"[^\"]*\"|<release version=\"$VER\"|" "$METAINFO"
-# 断言(P-19): sed 一旦没命中(属性顺序/引号变了)会静默 no-op, 出厂包就带着占位版本
-# 0.3.2 进软件中心而流水线全绿, 所以这里必须硬失败。
-grep -q "version=\"$VER\"" "$METAINFO" || {
-  echo "ERROR: metainfo 版本覆盖失败($METAINFO 里没有 version=\"$VER\")" >&2; exit 1; }
+bash "$ROOT/packaging/linux/install-metainfo.sh" "$METAINFO" "$VER"
 
 # 文件名必须是 <id>.desktop(P-18 后半): AppStream 的 <launchable type="desktop-id"> 与
 # 软件中心/任务栏都按这个匹配; StartupWMClass 同理(值 = WM_CLASS = APPLICATION_ID)。
@@ -178,7 +172,7 @@ Depends: libgtk-3-0, libasound2, libdbus-1-3, libstdc++6, libc6 (>= 2.31)
 Recommends: libnotify4, libayatana-appindicator3-1, libwebkit2gtk-4.1-0
 Installed-Size: ${INSTALLED_KB}
 Maintainer: ${MAINTAINER}
-Homepage: https://github.com/xiaquwan1001/netease-mini-player
+Homepage: https://github.com/xuqianhui1001/netease-mini-player
 Description: 轻音 MiniNCM - 网易云音乐第三方客户端
  Rust core + Flutter UI 的网易云音乐客户端(桌面端).
  播放引擎为纯 Rust(rodio/CPAL + symphonia), 不依赖 mpv/MPRIS.

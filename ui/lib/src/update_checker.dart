@@ -14,9 +14,6 @@ import 'platform.dart';
 /// 任何失败(网络 / 404 / JSON 畸形 / 超时)一律返回 null 且不抛异常 ——
 /// 更新检查永远不能干扰正常使用。
 
-/// 仓库 slug(与 kGithubUrl 保持一致, 勿引入第二份真源)。
-const String kRepoSlug = 'xiaquwan1001/netease-mini-player';
-
 /// latest release API 地址; 测试用 [checkForUpdate] 的 apiBase 指到本地假 JSON。
 const String kLatestReleaseApi =
     'https://api.github.com/repos/$kRepoSlug/releases/latest';

@@ -353,7 +353,7 @@ double smallLabelLineHeightFor(BuildContext context) {
 /// 文字段超过它才继续长高(实测 1.625 单行仍 56 / 双行 88, 2.0 单行 64 / 双行 104)。
 ///
 /// 参数化而不是写死行高: 面板是**内容驱动**的, 行高与内容高必须同一口径,
-/// 否则底部要么死白、要么最后一行被裁(见 `docs/PROGRESS.md` 2026-12-11)。
+/// 否则底部留白过大或最后一行被裁。
 double avatarTileRowExtentFor(
   BuildContext context, {
   required List<(double, double, int)> lines,
@@ -668,8 +668,7 @@ LayoutTier layoutTierFor(double width) {
 // 页内双列(wide two-column, 2026-11-18 · 方案 A)
 //
 // 「横屏把页面做成左右两列」用**页内双列**实现: 页面自己把 body 切成左右两栏,
-// 不新增路由、不新增全局槽位 ⇒ pageDepth / 返回键 / dismissAllPopups 全不涉及
-// (评估见 docs/archive/plans-2026-11/wide-two-column-eval-2026-11-18.md)。
+// 不新增路由或全局槽位，不影响返回键与 dismissAllPopups。
 //
 // 空间口径(**只能这么算**): 宽档内容区被壳层限宽到 [kContentMaxWidth]=840
 // (ContentWidthLimit), 所以两栏是 **840 内切分**: 左 [kTwoColumnListWidth]=300 /
@@ -821,7 +820,7 @@ double textScaleSliderEndInset(double thumbRadius) =>
     kTextScaleSliderTrackHeight / 2;
 
 // ───────────────────────────────────────────────────────────────────────────
-// 自适应留白 AppMetrics(2026-12-02 · 设计稿 `.pi/plans/adaptive-metrics-20261202.md`)
+// 自适应留白 AppMetrics
 //
 // 用户投诉「很多地方黑边上下比视觉元素还多」的根因**不是**页面 padding(顶 8 + 底 24
 // 在 362x797 上只占屏高 4%), 而是**按屏高百分比定高的面板族**(`size.height * 0.6/0.75`):

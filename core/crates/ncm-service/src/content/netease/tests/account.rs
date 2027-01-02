@@ -247,7 +247,7 @@ fn code_minus_462_is_risk_control_with_upstream_message() {
 
 /// -460 = 风控族「cheating」(上游原话通常是「检测到您的网络环境存在风险, 请稍后再试」)。
 ///
-/// 判据见 `netease/mod.rs::map_code` 的 -460 分支与 `fingerprint.md` §4.1/§4.2:
+/// 对应 `netease/mod.rs::map_code` 的 -460 分支：
 /// ① kind 必须是 RiskControl —— 归 Auth 会让 `syncAccount` 的 `logout()` 把有效会话
 ///    因一次间歇风控踢下线, 且 auth 文案是死路;
 /// ② `retryable == false` —— 同一个出口重试只会再撞风控, 出路是换网络/登录;

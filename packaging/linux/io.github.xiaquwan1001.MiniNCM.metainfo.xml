@@ -7,7 +7,7 @@
 <component type="desktop-application">
   <id>io.github.xiaquwan1001.MiniNCM</id>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>AGPL-3.0-only</project_license>
+  <project_license>MIT</project_license>
   <name>轻音 MiniNCM</name>
   <name xml:lang="en">MiniNCM</name>
   <summary>网易云音乐第三方客户端</summary>
@@ -22,7 +22,7 @@
       <li>播放: 逐字歌词、队列拖拽排序、响度均衡、音质档位</li>
       <li>歌单: 我喜欢的音乐、歌单广场、歌单写操作(新建/加歌)</li>
       <li>社区: 评论、消息、关注动态、电台、数字专辑(只读)</li>
-      <li>登录: 官方网页扫码登录(零风控路径), 不上传埋点</li>
+      <li>登录: 扫码、网页登录或导入 Cookie</li>
     </ul>
   </description>
   <!-- launchable 必须指向真实装上的 .desktop 文件名(P-18 后半: 文件名 = 本 <id>.desktop,
@@ -38,10 +38,10 @@
        不要改成 type="local"/"cached": 实测 appstreamcli 1.1.2 对 metainfo 里这两种类型直接
        报 `metainfo-invalid-icon-type`(校验失败)。 -->
   <icon type="stock">minincm</icon>
-  <icon type="remote" width="256" height="256" scale="100">https://raw.githubusercontent.com/xiaquwan1001/netease-mini-player/main/packaging/linux/minincm.png</icon>
-  <url type="homepage">https://github.com/xiaquwan1001/netease-mini-player</url>
-  <url type="bugtracker">https://github.com/xiaquwan1001/netease-mini-player/issues</url>
-  <url type="vcs-browser">https://github.com/xiaquwan1001/netease-mini-player</url>
+  <icon type="remote" width="256" height="256" scale="100">https://raw.githubusercontent.com/xuqianhui1001/netease-mini-player/main/packaging/linux/minincm.png</icon>
+  <url type="homepage">https://github.com/xuqianhui1001/netease-mini-player</url>
+  <url type="bugtracker">https://github.com/xuqianhui1001/netease-mini-player/issues</url>
+  <url type="vcs-browser">https://github.com/xuqianhui1001/netease-mini-player</url>
   <categories>
     <category>AudioVideo</category>
     <category>Audio</category>
@@ -54,7 +54,6 @@
     <keyword>player</keyword>
   </keywords>
   <content_rating type="oars-1.1"/>
-  <releases>
-    <release version="0.3.2" date="2026-11-10"/>
-  </releases>
+  <!-- install-metainfo.sh 在打包时写入版本和日期。 -->
+  <releases/>
 </component>

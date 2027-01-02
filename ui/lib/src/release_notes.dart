@@ -14,6 +14,7 @@ import 'i18n/i18n.dart';
 ///
 /// 发版时在表头补上新版本和对应英文, release_notes_test 会检查当前版本。
 Map<String, List<String>> get kReleaseHighlights => <String, List<String>>{
+  'v0.66.3': <String>[tr('修复 GitHub 限流时检查更新可能找不到新版本的问题')],
   'v0.66.2': <String>[
     tr('对可播歌曲选择「下一首播放」时，会替换队列里同一首歌的旧灰色记录'),
     tr('更新说明可以滚动读完，不再截断长文或表情符号'),

@@ -134,11 +134,7 @@ install -m644 "$ROOT/packaging/linux/minincm.png" \
 cp "$ROOT/packaging/linux/minincm.png" "$APPDIR/minincm.png"
 # AppStream 一起打进 AppDir(与 deb 同一份): 有的桌面集成工具会读它
 METAINFO="$APPDIR/usr/share/metainfo/$APPID.metainfo.xml"
-install -m644 "$ROOT/packaging/linux/$APPID.metainfo.xml" "$METAINFO"
-sed -i "s|<release version=\"[^\"]*\"|<release version=\"$VER\"|" "$METAINFO"
-# 断言(P-19): sed 静默 no-op 会让包带着占位版本出厂而流水线全绿 → 硬失败
-grep -q "version=\"$VER\"" "$METAINFO" || {
-  echo "ERROR: metainfo 版本覆盖失败($METAINFO 里没有 version=\"$VER\")" >&2; exit 1; }
+bash "$ROOT/packaging/linux/install-metainfo.sh" "$METAINFO" "$VER"
 
 cat > "$APPDIR/${APPID}.desktop" <<'DESKTOP'
 [Desktop Entry]

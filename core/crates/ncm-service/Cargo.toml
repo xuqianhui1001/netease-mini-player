@@ -33,9 +33,7 @@ md-5 = "0.10"
 aes-gcm = "0.10"
 # 插件宿主接缝(plugins::ReqwestTransport 实现 ncm-plugin 的 Transport)。
 # 依赖方向 service -> plugin; plugin 只依赖 domain/provider, 无环。
-# 四端同一份实现(2026-11-21 起 Android 也编插件宿主: ncm-plugin 对 Android 目标用构建期
-# bindgen, 构建入口必须带 NDK sysroot 环境 —— 见 tools/android-bindgen-env.sh 与
-# docs/audit/2026-11-21-plugin-android-crosscompile.md)。
+# Android 目标在构建时用 bindgen；NDK sysroot 由 tools/android-bindgen-env.sh 提供。
 ncm-plugin.workspace = true
 
 # P0 Windows DPAPI 后端(credential_store.rs 的 dpapi 模块). windows-sys 0.61 已在

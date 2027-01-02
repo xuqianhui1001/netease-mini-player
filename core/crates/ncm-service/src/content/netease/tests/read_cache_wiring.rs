@@ -160,10 +160,8 @@ async fn mutation_invalidates_playlist_track_all() {
 
 // ---- a9(2026-11-29): **非白名单**只读端点的单飞(只合并并发, 不存结果) ----
 //
-// 修复前 `ReadCache::get_or_load` 对白名单外端点是纯 passthrough(不 store、也不 inflight):
-// 「我的」页与「我喜欢的音乐」详情页并发时, 同一批 `song_detail` 各自打一次上游,
-// 1000 首 = 4 次 / 2.72 MiB(见 `docs/archive/plans-2026-11/c5-liked-measure-20261129.md`)。
-// 单飞后 = 2 次 / 1.39 MiB; 因为**不存结果**, 串行(返回再进)仍必然重打, 也不涉账号语义。
+// 「我的」与「我喜欢的音乐」详情页并发取同一批 song_detail 时合并请求。
+// 不持久化结果，串行再进入仍需重新请求。
 
 /// 8 个并发任务在同一道 Barrier 上对齐: 第一个 poll 到 `get_or_load` 的成为 leader 并
 /// await 网络, 其余在单飞的 tokio Mutex 上排队 —— 判据不靠 sleep 猜先后。

@@ -70,9 +70,6 @@ import '../i18n/i18n.dart';
 /// [HomeStartup](src/home/startup.dart) 启动/外壳编排、
 /// [HomeLyricsPage](src/home/lyrics_page.dart) 歌词全屏页与顶栏、
 /// [HomeSearchBarHost](src/home/search_bar_host.dart) 搜索输入条。
-///
-/// 搬家用的是纯"函数搬家": 结构、时序、注释一律照旧 —— 见
-/// docs/archive/plans-2026-11/arch-audit-frontend-2026-11-15.md §1.3 风险 5(build 结构是踩坑史)。
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 

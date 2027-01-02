@@ -1,4 +1,4 @@
-// 浮层栈同型回归(2026-12-02 审计 `.pi/plans/audit-popup-stack-20261202.md` §2):
+// 浮层栈回归：
 //
 //  1. **P2-1 点「当前 tab」不收浮层**: 底部导航/左侧 Rail 住在 Navigator **之外**
 //     (壳层的 `PlayerBarHost`), 浮层开着仍可点; 而 `_onTabSelected` 里

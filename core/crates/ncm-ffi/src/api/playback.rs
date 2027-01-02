@@ -417,16 +417,6 @@ pub fn eq_profile_validate(text: String) -> Result<EqValidationDto, FfiError> {
     })
 }
 
-/// 归一化曲线文本(统一成 Rust 侧的规范格式, 便于落盘与跨端一致)
-// UI 未用(2026-11-20 审计 7.2: ui/lib + ui/test 全量 grep 零命中) ⇒ `#[frb(ignore)]` 从 Dart API
-// 摘掉后观察期已过, **结论: 有意保留**(2026-11-22 审计 C 收口, 分类见 docs/api-coverage.md
-// 「有意保留(4)」), 不再按「候选删除」处理。
-#[frb(ignore)]
-pub fn eq_profile_normalize(text: String) -> Result<String, FfiError> {
-    let profile = ncm_domain::EqProfile::parse(&text).map_err(FfiError::from)?;
-    Ok(profile.to_text())
-}
-
 /// 应用播放参数: 精细音量立即生效; 曲线在下一首开始时套用;
 /// 淡入只作用于**从暂停恢复**(2026-11-23: 切歌/首次起播不淡入)。
 ///
@@ -455,40 +445,10 @@ pub fn player_configure(
     Ok(tuning_dto(&player().tuning()))
 }
 
-/// 读取当前生效的播放参数
-// UI 未用(2026-11-20 审计 7.2: ui/lib + ui/test 全量 grep 零命中) ⇒ `#[frb(ignore)]` 从 Dart API
-// 摘掉后观察期已过, **结论: 有意保留**(2026-11-22 审计 C 收口, 分类见 docs/api-coverage.md
-// 「有意保留(4)」), 不再按「候选删除」处理。
-#[frb(ignore)]
-pub fn player_tuning() -> PlaybackTuningDto {
-    tuning_dto(&player().tuning())
-}
-
 // ---------------- 音频缓存占用上限 (R5) ----------------
 
 fn audio_cache() -> Result<ncm_service::cache::AudioCache, FfiError> {
     handles()?.audio_cache()
-}
-
-/// 缓存占用(limit_mb = 0 表示不限制)
-pub struct CacheStatsDto {
-    pub total_bytes: u64,
-    pub limit_bytes: u64,
-    pub files: u32,
-}
-
-/// 只读统计, 不删任何文件
-// UI 未用(2026-11-20 审计 7.2: ui/lib + ui/test 全量 grep 零命中) ⇒ `#[frb(ignore)]` 从 Dart API
-// 摘掉后观察期已过, **结论: 有意保留**(2026-11-22 审计 C 收口, 分类见 docs/api-coverage.md
-// 「有意保留(4)」), 不再按「候选删除」处理。
-#[frb(ignore)]
-pub fn cache_stats(limit_mb: u32) -> Result<CacheStatsDto, FfiError> {
-    let cache = audio_cache()?;
-    Ok(CacheStatsDto {
-        total_bytes: cache.total_bytes(),
-        limit_bytes: limit_mb as u64 * 1024 * 1024,
-        files: cache.file_count() as u32,
-    })
 }
 
 /// 按上限收敛缓存(最久未修改优先), 返回删了多少

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 给「Android 目标的构建期 bindgen」注入 NDK sysroot(rquickjs-sys 没有 *-linux-android 的
-# 预生成 bindings, 见 docs/audit/2026-11-21-plugin-android-crosscompile.md §1.3 / §3 推荐 b)。
+# 预生成 bindings)。
 #
 # 用法: tools/android-bindgen-env.sh <命令...>
 #   tools/android-bindgen-env.sh cargo check --target aarch64-linux-android -p ncm_ffi

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 断言「当前 post 出来的媒体通知」的按钮槽位是否符合契约:
-#   上一首 -> 播放/暂停 -> 下一首 -> 喜欢/取消喜欢 -> 播放顺序   (见 .pi/memory/media-notification-custom-buttons.md)
+#   上一首 -> 播放/暂停 -> 下一首 -> 喜欢/取消喜欢 -> 播放顺序
 #
 # 用法:
 #   tools/devui/notif-slots [--pkg com.minincm.minincm.dev]

@@ -350,7 +350,7 @@ impl IdentityStore {
     /// 用户明确同意/撤销"0600 明文回退": 写策略标记 → 重建后端 → 补跑一次迁移.
     ///
     /// **阻塞**(后端探测有 `PROBE_TIMEOUT` 2s 上限, 迁移会写钥匙串) ⇒ 调用方必须
-    /// 在 `Core` 锁外调(`ncm-ffi` 的 `consent_plaintext_storage` 先取 `store_handle()`).
+    /// 在 `Core` 锁外调用。
     pub fn set_plaintext_consent(&self, consent: bool) -> io::Result<()> {
         let mut policy = credential_store::CredentialPolicy::load(&self.dir);
         policy.plaintext_consent = consent;

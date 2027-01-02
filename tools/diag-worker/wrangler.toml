@@ -20,7 +20,7 @@ id = "03f39b209f4f402ca8f9babe4b0adbb3"
 
 # 下面这些**不是凭据**, 可以进仓库; 换成真实仓库后即可部署。
 [vars]
-GH_REPO = "xiaquwan1001/netease-mini-player"
+GH_REPO = "xuqianhui1001/netease-mini-player"
 
 # GH_TOKEN 必须用下面的命令单独注入(不进仓库、不进 git 历史):
 #   wrangler secret put GH_TOKEN

@@ -10,6 +10,7 @@
 
 /// 中文原文 → 英文文案。
 const Map<String, String> kEnStrings = <String, String>{
+  '修复 GitHub 限流时检查更新可能找不到新版本的问题': 'Fixed an issue where the update check could miss new releases when GitHub rate-limited requests.',
   '对可播歌曲选择「下一首播放」时，会替换队列里同一首歌的旧灰色记录': 'Play Next replaces an outdated unavailable entry for the same track in the queue.',
   '更新说明可以滚动读完，不再截断长文或表情符号': 'Scroll through the full release notes without cutting off long text or emoji.',
   '在用户主页的「歌单」栏点「查看全部」，可以继续浏览第 50 条之后的歌单': 'Select View all on the Playlists tab of a user’s profile to browse beyond the first 50 playlists.',

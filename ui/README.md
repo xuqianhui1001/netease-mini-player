@@ -1,32 +1,21 @@
-# ui/ —— Flutter 多端壳
+# MiniNCM 的 Flutter 客户端
 
-一份 Dart 代码跑 Android + Linux + Windows。Rust 侧通过 `ui/rust_builder`(cargokit)在构建时编译并打包
-(`rust_builder/windows/CMakeLists.txt` 是 frb 模板改造过的版本, 别用 `flutter create` 覆盖)。
+[应用入口](lib/main.dart)启动 Rust 桥并挂载应用。Android、Linux 和 Windows 发布版与 iOS、macOS 开发预览共用此代码。
 
-## 目录
-
-| 路径 | 内容 |
+| 入口 | 作用 |
 |---|---|
-| `lib/main.dart` | 根页面 `HomePage`:五个 tab(搜索/推荐/关注/我的/设置)、播放队列驱动、播放条、歌词/详情页叠层 |
-| `lib/src/rust/` | flutter_rust_bridge **生成代码**(不要手改;改 `core/crates/ncm-ffi/api.rs` 后重新 codegen) |
-| `lib/src/*.dart` | 业务 UI:各页面视图、播放(`playback.dart`)、平台桥(`platform.dart`)、分享(`song_share.dart`)、歌词(`lyric.dart`/`word_lyric_view.dart`)等 |
-| `android/` | Kotlin 平台层:Media3 播放服务(`PlaybackService`)、登录 WebView(`LoginActivity`)、`ncm/player`·`ncm/auth`·`ncm/open`·`ncm/share` 通道 |
-| `linux/` | Linux runner(GLFW,无系统播放器依赖;播放走 Rust rodio/ALSA) |
-| `windows/` | Windows runner(Win32 + FLUTTER_RUNNER_WIN32_WINDOW;播放走 Rust rodio/WASAPI)。生成物,除 `runner/main.cpp`/窗口尺寸外别手改 |
-| `test/` | 离线 widget/纯函数测试 + 少量真实网络 smoke(见 `frb_smoke_test.dart`) |
+| [首页](lib/src/home/home_page.dart) | 页签、搜索、导航与播放操作 |
+| [平台能力](lib/src/platform_capabilities.dart) | 平台功能的可用性；原生实现在各平台目录 |
+| [播放桥](lib/src/playback_bridge.dart) | 对接播放器；共享播放逻辑在 [ncm-playback](../core/crates/ncm-playback/) |
+| [生成绑定](lib/src/rust/) | 从 [Rust API](../core/crates/ncm-ffi/src/api.rs) 生成；[rust_builder](rust_builder/) 在构建时打包 Rust 库 |
+| [测试](test/) | 单元、组件、像素基线和 FFI 回归 |
 
-## 常用命令
+从仓库根目录运行：
 
 ```bash
-source ../tools/env.sh
-flutter test                          # 全量单测(离线为主, 排除 network 标签后 504 例)
-flutter test test/song_share_test.dart  # 单个文件
-dart analyze                          # 本机 flutter analyze 会 SIGSEGV,用 dart analyze
-flutter build linux --debug           # 或 ../tools/build-linux.sh
+source tools/env.sh
+(cd ui && flutter pub get && dart analyze)
+bash tools/ci-gates.sh flutter-test
 ```
 
-## 约定
-
-- 平台差异只允许出现在 `lib/src/playback.dart`(`Playback`)与 `lib/src/platform.dart`(`PlatformBridge`)两处。
-- 不引第三方平台插件:外部链接/下载/分享都用自建 MethodChannel(`ncm/open`、`ncm/share`)。
-- 分享相关的卡片排版与通道契约见 `lib/src/song_share.dart`（设计记录已迁私有仓）。
+Linux 上最后一步会先构建本地 FFI 库，再运行含 golden 的离线测试。更多平台命令见[贡献指南](../CONTRIBUTING.md)。

@@ -1,5 +1,4 @@
-// 形态参考 docs/archive/architecture-restart.md §6 的 lx.on('musicUrl') 示例;
-// 位置参数 (source, musicInfo, quality) 沿用 Melodia 里已被实测过的调用形态.
+// 测试 musicUrl 的位置参数 (source, musicInfo, quality)。
 lx.on('musicUrl', async (source, info, quality) => {
   lx.log('resolve', source, info.id, quality);
   const res = await lx.request({

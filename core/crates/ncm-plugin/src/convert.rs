@@ -263,7 +263,7 @@ pub fn lyric_unsupported() -> PluginError {
 
 /// `lyric` 的返回值 -> [`Lyric`].
 ///
-/// 容错口径(真实 LX 脚本的返回形态, 见 docs/audit/2026-11-21-lx-script-compat.md §1):
+/// 兼容以下 LX 返回形态:
 /// - 纯字符串: 当作原文 LRC(`{lyric: "..."}` 的简写, 有的源只给这一段);
 /// - 对象: `lyric`/`lrc` 是原文, `tlyric`/`translated` 是翻译;
 ///   空串 / 缺字段 / `null` 一律当"没有这段";
