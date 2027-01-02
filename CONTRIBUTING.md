@@ -58,9 +58,9 @@ bash tools/build-android.sh  # Android debug APK(按 ABI 分包: x86_64 = 模拟
   需要新接口时先在 `ncm-service` 里包装,并补单测。
 - 跨层只传 `ncm-domain` 里可序列化的类型;UI 不直接吃 `serde_json::Value`。
 - provider 的外部错误统一转 `ProviderError{kind, retryable, detail}`,UI 按 `kind` 决策。
-- **平台差异只允许出现在** `ui/lib/src/playback.dart` 与 `ui/lib/src/platform.dart`。
+- 通过[平台能力](ui/lib/src/platform_capabilities.dart)和对应的播放、文件、窗口等适配器处理平台差异。
 - 身份纪律:`device_id` 首启生成后永久复用,设备 cookie 必须持久化,禁止每进程随机。
-- 不引第三方**平台插件**(原生能力用自建 MethodChannel:`ncm/player` `ncm/auth` `ncm/open` `ncm/share`)。
+- 已有原生能力通过 MethodChannel 接入，例如 `ncm/player`、`ncm/auth` 和 `ncm/files`。
 - 提交信息用 Conventional Commits(`feat(ui): …` / `fix(core): …` / `docs: …`)。
 
 ## 不要提交的东西

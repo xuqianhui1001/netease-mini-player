@@ -194,13 +194,8 @@ class PlayQueue<T> {
     final existing = _items.indexOf(item);
     // 移走当前项会让下标指向另一首, 而播放器并未切歌。
     if (existing >= 0 && existing == _index) return _index;
-    var insertAt = _index < 0 ? 0 : _index + 1;
-    if (existing >= 0) {
-      _items.removeAt(existing);
-      if (existing < _index) _index -= 1;
-      insertAt = _index < 0 ? 0 : _index + 1;
-    }
-    insertAt = insertAt.clamp(0, _items.length);
+    if (existing >= 0) removeAt(existing);
+    final insertAt = _index + 1;
     _items.insert(insertAt, item);
     if (_index < 0) _index = 0;
     return insertAt;

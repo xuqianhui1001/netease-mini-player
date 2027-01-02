@@ -16,15 +16,14 @@ import 'i18n/i18n.dart';
 /// - 「稍后」: 记住该版本 tag, 启动检查不再为这个版本弹窗;
 /// - 直接返回(dismiss): 什么都不记, 下次启动仍会提示。
 Future<void> showUpdateDialog(BuildContext context, UpdateInfo info) async {
-  final upd = info;
-  final highlights = highlightsSince(upd.current);
+  final highlights = highlightsSince(info.current);
   final choice = await showAppDialog<String>(
     context,
     builder: (dialogContext) => AlertDialog(
-      title: Text(trArgs('发现新版本 {0}', <Object?>[upd.latest])),
+      title: Text(trArgs('发现新版本 {0}', <Object?>[info.latest])),
       content: UpdateNotesBody(
         highlights: highlights,
-        notes: trimUpdateNotes(upd.notes),
+        notes: info.notes?.trim() ?? '',
       ),
       contentPadding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
       actionsPadding: const EdgeInsets.fromLTRB(8, 0, 12, 8),
@@ -43,11 +42,11 @@ Future<void> showUpdateDialog(BuildContext context, UpdateInfo info) async {
     ),
   );
   if (choice == 'later') {
-    AppSettings.instance.skipUpdate(upd.latest);
+    AppSettings.instance.skipUpdate(info.latest);
     return;
   }
   if (choice != 'download') return;
-  final url = upd.downloadUrl;
+  final url = info.downloadUrl;
   if (url != null && url.isNotEmpty) {
     await UpdateCheckHost.openUrl(url);
   } else {
@@ -171,11 +170,4 @@ class ReleaseNoteItem extends StatelessWidget {
       ),
     );
   }
-}
-
-/// release notes 截断: 弹窗里最多 200 字, 避免超长正文把按钮挤出屏幕。
-String trimUpdateNotes(String? notes) {
-  if (notes == null) return '';
-  final one = notes.trim();
-  return one.length > 200 ? '${one.substring(0, 200)}…' : one;
 }

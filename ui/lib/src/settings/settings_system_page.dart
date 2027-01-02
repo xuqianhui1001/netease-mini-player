@@ -216,8 +216,7 @@ bool shouldShowCloseBehaviorTile(TargetPlatform platform) =>
 
 /// 「关闭主窗口时」设置项: Linux 桌面可选「直接退出 / 最小化到托盘」。
 ///
-/// 非 Linux(只剩 Windows 会到这里, Android 由 [shouldShowCloseBehaviorTile]
-/// 整块省略)不撒谎也不给假开关: 只显示一行说明"仅 Linux 生效"。
+/// Windows 显示关闭窗口的实际行为。
 /// 托盘是否真的可用由原生 getStatus 决定(见 desktop_shell.dart), 副标题会如实写
 /// "将降级为最小化到任务栏"。
 class _CloseBehaviorTile extends StatelessWidget {

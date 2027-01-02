@@ -1,24 +1,6 @@
-# P-10 方案 B: 渐进播放期 seek(待跳登记 + 换源重建解码器)
+# 渐进播放时跳转
 
-> 车道 `lane/p10-seek`, 基于 main `a883f6f`。用户 2026-11-17 拍板: 方案 B 直接做,
-> 允许改播放引擎结构 / 新增 FFI 状态。听感与 UI 细节由用户最后微调。
-
-## 1. 现状判定(动手前实测)
-
-| 事实 | 位置 |
-|---|---|
-| 渐进播放用 `Decoder::builder().with_seekable(false)`, `try_seek` 必失败 | `lib.rs` `Cmd::Play` 的 `PlaySource::Growing` 分支 |
-| 失败被如实回传(方案 A 已落), 但只有"拒绝"一条路: UI 只能禁进度条 | `check_seek` / `PlayerState::seekable` |
-| `EqSource` 包装层已把 `try_seek` 透传给内层(否则连落盘文件都跳不动) | `EqSource::try_seek` |
-| 渐进下载完成后 `.part` 被 rename 成正式缓存文件, `done` 在 rename **之后**置位 | `ncm-service/src/cache.rs` `download_progressive` |
-| 老毛病: 同一首歌下载完成后, 播放线程仍开着**旧的**非 seekable 解码器, 必须重播一次才能 seek | 同上(本次修掉) |
-| `ProgressiveFetch.final_path` 早就有值, 但 FFI 只把 `part_path` 传给播放线程 | `ncm-ffi/src/api.rs` `play_track` |
-| `Player::new()` 不需要声卡即可构造, 手工从 `SourcesQueueOutput` 抽样本就能让 rodio 的暂停/位置计数/队列切换真的跑起来 | 本次测试方案 |
-
-结论: 缺的不是"能不能重建解码器", 而是①播放线程不知道完整文件在哪、②没有"待跳"这个状态、
-③换源后位置怎么算没人管。三件事都在 `ncm-playback` 内部可闭合, 不需要动 service 层。
-
-## 2. 方案(已实现)
+[播放引擎](src/lib.rs)在缓存未完成时登记跳转位置，下载完成后重建解码器。Windows 使用完整文件起播。
 
 新增的语义分层:
 
@@ -52,14 +34,14 @@ SeekPlanner::request(status, target):
 5. 成功后把 `current.source` 升级成 `PlaySource::File(完整文件)` —— 后续 seek 直接 `try_seek`,
    **同一首歌下载完成后不再需要重播一次才能 seek**。
 
-FFI / UI 契约(只加字段, 不动手写 Dart):
+[播放桥接](../ncm-ffi/src/api/playback.rs)与[播放条](../../../ui/lib/src/player_bar.dart)：
 
 - `PlayerState::pending_seek_ms` / `PlayerStateDto.pending_seek_ms`(Option<u64>): 已排队的待跳位置,
-  `null` = 没有挂起的跳转。UI(另一条车道)可据此显示「已排队, 缓存完成后自动跳转」。
+  `null` = 没有挂起的跳转。非空时播放条显示「已排队」和目标时间，滑块停在目标位置。
 - `Player::seek` 返回值从 `Result<(), _>` 变成 `Result<SeekOutcome, _>`, `SeekOutcome = Applied | Queued`。
 - `Player::play_stream` 多一个 `final_path` 参数(`ncm-ffi` 传 `ProgressiveFetch.final_path`)。
 
-## 3. 测试覆盖(全部离线, 不依赖网络/声卡)
+## 离线测试
 
 | 验收点 | 测试 |
 |---|---|
@@ -69,10 +51,3 @@ FFI / UI 契约(只加字段, 不动手写 Dart):
 | ④ 无 pending 时行为不变 | planner 的 `Seekable ⇒ Direct` 分支 + `resolve_source_status` 对 `PlaySource::File` 恒 `Seekable` |
 | 换源失败不打断当前播放 | `upgrade_keeps_current_source_when_complete_file_is_unusable` |
 | 下载失败不能假装排队 | `seek_planner_...` 的 `GrowingFailed ⇒ Unsupported` |
-
-## 4. 未做 / 交给后续
-
-- 桌面**听感**冒烟(真机声卡上是否有可闻接缝): 单测证明了"无爆音"靠 25ms 淡入,
-  但实际听感要用户耳朵确认; `SWAP_FADE` 是常量, 想调直接改。
-- UI 侧显示「已排队」的文案与交互: 属 `ui/lib` 手写 Dart, 本轮按车道约束不动。
-- Windows 仍走"下完再播"(`#[cfg(windows)]` 分支), 不经过渐进路径, 行为不变。

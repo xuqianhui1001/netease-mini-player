@@ -311,7 +311,7 @@ class PlayerStateDto {
   final double volume;
 
   /// 当前源能否精确 seek。桌面边下边播(渐进播放)期为 false,
-  /// UI 据此禁用进度条并提示「缓存中, 暂不可跳转」(P-10)。
+  /// 渐进播放时仍可拖动，跳转目标由 pending_seek_ms 记录。
   /// Android 走 Media3, 不经过这里(通道 map 里没有这个键, Dart 侧默认 true)。
   final bool seekable;
 

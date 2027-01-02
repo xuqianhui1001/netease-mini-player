@@ -1,6 +1,6 @@
 //! 插件管理导出层: 宿主状态 / 列表 / 失败视图 / 单插件启停 / 重扫 / 总开关.
 //!
-//! 这是 `ncm-service::plugins::host` 的**唯一 FFI 出口**(切片 2 第六步; 没有 UI 页面).
+//! 供设置页「插件与音源」调用。
 //! 本文件只做两件事: 取**插件宿主句柄的锁**、把 DTO 摊平成桥接类型. 所有决策(缺省不扫描、
 //! 单插件状态、失败隔离)都在 `PluginHost` 里, 这里**不重复判断**.
 //!
@@ -22,7 +22,6 @@
 //! | 宿主构造失败(根目录/出站客户端建不出来) | `internal` | false |
 //! | 插件 id 没登记(目录不存在/清单坏) | `notFound` | false |
 //! | 清单形状不成立 | `unsupported` | false |
-//! | 当前平台不带插件宿主(Android) | `unsupported` | false |
 //!
 //! 读类接口(`plugin_status/summaries/failures/rejected`)在总开关关闭时**不报错**,
 //! 给空视图 + `status.enabled == false`(UI 靠它解释"为什么列表是空的").
@@ -42,17 +41,8 @@
 //! 锁序纪律: 允许 `Core 锁 -> 插件句柄`, **禁止**反过来(插件侧代码绝不回头拿 `Core` 锁);
 //! 判据用例 `ncm-service` `plugins::route_tests::plugin_handle_does_not_hold_the_core_lock_while_loading`.
 //!
-//! # 平台覆盖: 四端同一份实现(2026-11-21 起 Android 也带插件宿主)
-//!
-//! 历史上 `ncm-plugin` 只在非 Android 目标编译(`rquickjs-sys` 无 `*-linux-android`
-//! 预生成 bindings)。2026-11-21 起 Android 走**构建期 bindgen**(见
-//! `docs/audit/2026-11-21-plugin-android-crosscompile.md` §3 推荐路径 b 与
-//! `ncm-plugin/Cargo.toml` 的 target 段), 于是:
-//!
-//! - 本文件**没有**平台分支: 读类/写类在 Linux/Windows/Android 上是同一段代码;
-//! - 构建 Android 时必须经 `tools/android-bindgen-env.sh`(或 `tools/build-android.sh`
-//!   自动套的那层)启动, 否则 bindgen 拿不到 NDK sysroot, 构建期直接失败;
-//! - `PluginStatusDto.supported` 现在两端都恒为 `true`(保留字段是为了桥接兼容).
+//! Android 与桌面共用宿主。构建 Android 时由 `tools/android-bindgen-env.sh`
+//! 为 bindgen 提供 NDK sysroot。
 
 pub(crate) use super::*;
 

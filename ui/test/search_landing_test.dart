@@ -164,7 +164,7 @@ void main() {
     expect(find.text('搜索历史'), findsNothing);
   });
 
-  // ---- 「猜你想搜」格子视图(生产侧只给 1 个官方词; 视图按列表渲染, 上限是防御约束) ----
+  // ---- 「猜你想搜」格子视图 ----
 
   testWidgets('多个候选渲染成与历史一致的 chip 格子, 点谁搜谁', (tester) async {
     String? chosen;
@@ -204,7 +204,8 @@ void main() {
     expect(chosen, '稻香');
   });
 
-  testWidgets('候选上限 4: 传再多也只渲染 4 个格子', (tester) async {
+  testWidgets('推荐词全部展示，末项也能搜索', (tester) async {
+    String? chosen;
     await tester.pumpWidget(
       host(
         SearchLanding(
@@ -218,16 +219,15 @@ void main() {
             RecommendedKeyword(keyword: '候选五'),
             RecommendedKeyword(keyword: '候选六'),
           ],
-          onSelected: (_) {},
+          onSelected: (k) => chosen = k,
           onClearHistory: () {},
         ),
       ),
     );
 
-    expect(find.byType(ActionChip), findsNWidgets(4));
-    expect(find.text('候选四'), findsOneWidget);
-    expect(find.text('候选五'), findsNothing);
-    expect(find.text('候选六'), findsNothing);
+    expect(find.byType(ActionChip), findsNWidgets(6));
+    await tester.tap(find.text('候选六'));
+    expect(chosen, '候选六');
   });
 
   testWidgets('空候选: 连「猜你想搜」标题一起不渲染', (tester) async {

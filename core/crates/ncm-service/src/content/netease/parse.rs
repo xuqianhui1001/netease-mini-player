@@ -83,17 +83,9 @@ pub(crate) fn parse_privileges(body: &Value) -> std::collections::HashMap<u64, b
     map
 }
 
-/// st < 0 就是"这首在你这儿没版权/已下架"(实测 -200 最常见), pl=0 表示不可播。
+/// st < 0 表示无版权或已下架。匿名访问会员曲目也可能得到 pl=0，不能据此判灰。
 pub(crate) fn privilege_playable(p: &Value) -> bool {
-    let st = p.get("st").and_then(Value::as_i64).unwrap_or(0);
-    if st < 0 {
-        return false;
-    }
-    match p.get("pl").and_then(Value::as_i64) {
-        // 匿名/未登录时 VIP 曲目 pl=0, 但那只是"要会员", 仍属可播范畴
-        Some(_) => true,
-        None => true,
-    }
+    p.get("st").and_then(Value::as_i64).unwrap_or(0) >= 0
 }
 
 pub(crate) fn parse_song_with(

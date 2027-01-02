@@ -90,14 +90,14 @@ void main() {
       reason: 'no-status-notifier-host',
     );
 
-    test('非 Linux 明说"仅 Linux 生效"(Windows 端本轮未实现)', () {
+    test('Windows 说明关闭窗口会退出并停止播放', () {
       final text = closeBehaviorSubtitle(
         behavior: CloseBehavior.minimizeToTray,
         status: available,
         linux: false,
       );
-      expect(text, contains('仅 Linux'));
-      expect(text, contains('仍然是直接退出'));
+      expect(text, contains('退出应用'));
+      expect(text, contains('停止播放'));
     });
 
     test('直接退出: 说清与旧版一致且停播放', () {

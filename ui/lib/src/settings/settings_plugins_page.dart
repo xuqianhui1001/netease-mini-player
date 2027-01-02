@@ -26,15 +26,9 @@ const double _kImportDialogChrome = 120;
 /// 路由表里的一项: 稳定标签 + 展示名 + 一句解释。
 typedef _RouteOption = ({String mode, String title, String? subtitle});
 
-/// 插件二级页(设置 → 关于 → 「插件」).
+/// 设置 → 插件与音源。
 ///
-/// 只包一层 FFI(`plugin_status/summaries/failures/rejected/enable/disable/rescan/
-/// set_enabled`), 所有决策(缺省不扫描、单插件状态、失败隔离、错误 kind)都在
-/// Rust 侧 `PluginHost` 里, 本页**不重复判断**, 只负责呈现与串行调用。
-///
-/// 并发口径(与 `ncm-ffi/api/plugin.rs` 头注释一致): 这 8 个导出函数共用 `Core`
-/// 的唯一一把锁, 重扫/开总开关期间其它域的调用会等待 ⇒ 本页把写操作**串行化**
-/// ([_busy] 期间开关与重扫按钮全部禁用), 并且不给后台轮询。
+/// 宿主使用独立读写锁。页面在写入期间禁用重复操作，完成后刷新状态。
 Future<void> showPluginsPage(BuildContext context) {
   return Navigator.of(context)
       .push<void>(MaterialPageRoute<void>(builder: (_) => const PluginsPage()));
@@ -95,8 +89,7 @@ class _PluginsPageState extends State<PluginsPage> {
     _future = _loadHost();
   }
 
-  /// 读四份视图。`supported == false`(Android)时读类返回空视图, 这里直接短路,
-  /// 不再多发三次无意义调用。
+  /// 先检查宿主能力，再并行读取插件和路由信息。
   Future<_HostSnapshot> _loadHost() async {
     final status = await rust.pluginStatus();
     if (!status.supported) {
@@ -107,7 +100,6 @@ class _PluginsPageState extends State<PluginsPage> {
         rejected: const [],
       );
     }
-    // 三个读类同时发起(Rust 侧串行持锁, 但省掉三次往返的排队开销)。
     final summariesFuture = rust.pluginSummaries();
     final failuresFuture = rust.pluginFailures();
     final rejectedFuture = rust.pluginRejected();
@@ -232,10 +224,7 @@ class _PluginsPageState extends State<PluginsPage> {
     });
   }
 
-  /// 拉取插件日志(`lx.log` / `console.*`)。
-  ///
-  /// **取走语义**: 拉一次清一次, 页面只显示最近一批; 不后台轮询(拉取要拿 `Core` 的
-  /// 唯一一把锁, 轮询会拖慢别的域调用)。
+  /// 拉取后清空宿主日志缓冲，页面只显示最近一批。
   Future<void> _pullLogs() async {
     if (_busy || _pullingLogs) return;
     setState(() => _pullingLogs = true);
@@ -618,7 +607,6 @@ class _PluginsPageState extends State<PluginsPage> {
     );
   }
 
-  /// 当前平台不带插件宿主(Android): 只解释原因, 不摆任何写入口。
   Widget _unsupported(BuildContext context, String? reason) {
     final theme = Theme.of(context);
     return Padding(
@@ -631,13 +619,15 @@ class _PluginsPageState extends State<PluginsPage> {
           ),
           const SizedBox(height: 8),
           Text(tr('当前平台不支持插件'), style: theme.textTheme.titleSmall),
-          const SizedBox(height: 4),
-          AdaptiveText(
-            reason ?? tr('插件宿主只在桌面端编译, 本机版本没有这条通道。'),
-            mode: AdaptiveTextMode.wrap,
-            maxLines: 3,
-            style: theme.textTheme.bodySmall,
-          ),
+          if (reason != null && reason.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            AdaptiveText(
+              reason,
+              mode: AdaptiveTextMode.wrap,
+              maxLines: 3,
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
         ],
       ),
     );

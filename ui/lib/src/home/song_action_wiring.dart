@@ -347,19 +347,24 @@ class SongActionWiring {
   }
 
   Future<void> playNextSong(rust.SongDto song) async {
-    // SongDto 的相等性包含全部元数据。按 ID 找回在队项, 保留其来源和完整信息。
     if (queue.current?.id == song.id) {
       if (isMounted()) toast(tr('这首歌已在播放队列中'));
       return;
     }
-    final existing = queue.items.where((s) => s.id == song.id).firstOrNull;
-    // 所选歌曲和实际要移动的在队项都必须可播，否则续播会静默跳过它。
-    if (!song.playable || existing?.playable == false) {
+    if (!song.playable) {
       if (isMounted()) toast(trArgs('《{0}》暂无版权, 无法播放', <Object?>[song.name]));
       return;
     }
-    if (existing == null) markManualEntry(song);
-    queue.insertNext(existing ?? song);
+    // 同 ID 可播项保留原来源；旧灰行换成本次手动选中的版本。
+    final items = queue.items;
+    final index = items.indexWhere((s) => s.id == song.id);
+    if (index >= 0 && items[index].playable) {
+      queue.insertNext(items[index]);
+    } else {
+      if (index >= 0) queue.removeAt(index);
+      markManualEntry(song);
+      queue.insertNext(song);
+    }
     if (isMounted()) {
       queueChanged();
       toast(tr('已添加到下一首播放'));

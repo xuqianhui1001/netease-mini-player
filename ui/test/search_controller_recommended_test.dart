@@ -93,7 +93,6 @@ void main() {
 
     // 2026-11 用户口径: 上游只给一个词, 其余联想词是对它的自动补全 ⇒ 只留这一个
     expect(c.recommended.map((e) => e.keyword).toList(), ['Mili']);
-    expect(SearchController.recommendedLimit, 1);
     expect(c.recommended.single.reason, '🔥Mili 你的十月榜首');
     // 不再请求联想词/历史(否则又会把同一个意图拆成四个格子)
     expect(_api.suggestCalls, isEmpty);

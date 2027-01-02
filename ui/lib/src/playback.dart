@@ -208,7 +208,6 @@ class NotificationLike {
 }
 
 /// 播放门面: Android 走 Media3(Kotlin), 其它平台走 Rust core.
-/// 规则: 平台差异只允许出现在这一层, UI 不感知.
 class Playback {
   Playback({bool Function()? isApplePlatform, MethodChannel? applePathsChannel})
     : _isApplePlatform = isApplePlatform ?? _isApplePlatformHost,

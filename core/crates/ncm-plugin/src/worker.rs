@@ -1,4 +1,4 @@
-//! `ScriptProvider`: 把沙箱包装成产品既有的 `Provider` 实现(实验性, 未接入产品).
+//! `ScriptProvider`：用 QuickJS 沙箱实现 `Provider`。
 //!
 //! 线程模型: 沙箱对象(`!Send`)活在一个专属 worker 线程里, 外层只留一个
 //! `std::sync::mpsc::Sender`; 异步 `Provider` 方法经 `futures::channel::oneshot`
@@ -168,10 +168,7 @@ impl Drop for CoalesceLeader<'_> {
     }
 }
 
-/// 实验性音源 provider: 脚本经 QuickJS 沙箱提供 `songUrl` / `search`.
-///
-/// **未接入产品默认路径**(没有 FFI 导出口, 也没有注册进 `ProviderRegistry`);
-/// 目的只是把"脚本能当 provider 用"这件事在 core 里跑通并锁住契约.
+/// 插件宿主按清单 ID 路由，支持 `songUrl`、`search` 和 `lyric`。
 pub struct ScriptProvider {
     name: String,
     capabilities: &'static [Capability],

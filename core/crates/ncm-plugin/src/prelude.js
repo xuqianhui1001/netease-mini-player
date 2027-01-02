@@ -410,7 +410,7 @@
     log: function () {
       log('log', Array.prototype.slice.call(arguments));
     },
-    // 脚本向宿主上报(当前只在宿主侧留痕; 接 UI 是后续切片).
+    // 宿主从 inited 事件读取脚本声明的平台。
     send: function (name, data) {
       sends.push({ name: String(name), data: data === undefined ? null : data });
     },

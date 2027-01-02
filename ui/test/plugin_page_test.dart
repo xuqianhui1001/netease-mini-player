@@ -1,9 +1,9 @@
-// 插件管理页(设置 → 关于 → 插件)的四态 / 启停 / 重扫 / 平台不支持。
+// 设置 → 插件与音源：四态 / 启停 / 重扫 / 宿主不可用。
 //
 // 取数全靠 `RustLib.initMock` 注入的替身(每个测试文件一个进程, initMock 只能调一次),
 // 所以这里不碰真 FFI、不联网。页面本身不做任何业务判断(全部在 Rust 侧), 测试锁的是
 // UI 契约: 「四态走 AsyncView」「总开关二次确认 + 风险文案」「重扫期间不可重复点」
-// 「宿主未启用 / 条目坏 ⇒ 单插件开关禁用」「Android 只解释不支持、不暴露写入口」。
+// 「宿主未启用 / 条目坏 ⇒ 单插件开关禁用」「宿主不可用时不暴露写入口」。
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -378,7 +378,7 @@ void main() {
     _fake.calls.clear();
   });
 
-  testWidgets('Android(supported=false): 只解释不支持, 没有总开关也没有列表', (tester) async {
+  testWidgets('宿主不可用: 显示原因，没有总开关或列表', (tester) async {
     _fake
       ..supported = false
       ..error = 'unsupported: 当前平台不带插件宿主';
@@ -467,10 +467,12 @@ void main() {
     expect(find.text('当前判定 · 搜索'), findsOneWidget);
   });
 
-  testWidgets('Android(supported=false): 没有音源路由段', (tester) async {
+  testWidgets('宿主未提供原因: 不推断平台限制，也不展示路由', (tester) async {
     _fake.supported = false;
     await _pumpPage(tester);
 
+    expect(find.text('当前平台不支持插件'), findsOneWidget);
+    expect(find.textContaining('只在桌面'), findsNothing);
     expect(find.text('音源路由'), findsNothing);
   });
 

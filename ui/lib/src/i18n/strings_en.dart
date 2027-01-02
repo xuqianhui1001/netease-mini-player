@@ -10,6 +10,8 @@
 
 /// 中文原文 → 英文文案。
 const Map<String, String> kEnStrings = <String, String>{
+  '对可播歌曲选择「下一首播放」时，会替换队列里同一首歌的旧灰色记录': 'Play Next replaces an outdated unavailable entry for the same track in the queue.',
+  '更新说明可以滚动读完，不再截断长文或表情符号': 'Scroll through the full release notes without cutting off long text or emoji.',
   '在用户主页的「歌单」栏点「查看全部」，可以继续浏览第 50 条之后的歌单': 'Select View all on the Playlists tab of a user’s profile to browse beyond the first 50 playlists.',
   '修复 Android 播放 MV 时的黑屏，轻点画面或黑边即可调出进度条、切换横竖屏': 'Fixed a black screen during MV playback on Android. Tap the video or the black bars to show the seek bar and switch between portrait and landscape.',
   '播放 MV 时切到后台或锁屏可以继续听，按返回键退出播放': 'Keep listening to an MV when you switch apps or lock the screen. Press Back to stop playback.',
@@ -392,7 +394,7 @@ const Map<String, String> kEnStrings = <String, String>{
   '云音乐用户': 'NetEase Cloud Music user',
   '五': 'Five',
   '亿': '100M',
-  '仅 Linux 桌面生效 · 本平台关闭窗口仍然是直接退出(Windows 端暂未实现)': 'Only applies on Linux desktop · On this platform closing the window still quits (not implemented on Windows yet)',
+  '关闭窗口时退出应用并停止播放': 'Closing the window quits the app and stops playback.',
   '仅在深色时生效 · 当前底色不变, 切到深色后自动变纯黑': 'Only applies in dark mode · The current background stays the same; it switches to pure black in dark mode',
   '仅随机已加载的 {0} 首': 'Shuffling the {0} loaded song(s) only',
   '今天已经签过了(累计 {0} 天)': 'Already checked in today ({0} day total)|Already checked in today ({0} days total)',
@@ -865,7 +867,6 @@ const Map<String, String> kEnStrings = <String, String>{
   '插件': 'Plugins',
   '插件 {0}': 'Plugin {0}',
   '插件与音源': 'Plugins & routing source',
-  '插件宿主只在桌面端编译, 本机版本没有这条通道。': 'The plugin host is only built for desktop; this build has no such channel.',
   '插件宿主已启用': 'Plugin host on',
   '插件宿主已停用': 'Plugin host off',
   '插件是放在本机插件目录里的脚本, 打开总开关后会真的执行它们。\n只打开你信任的插件; 插件能访问的域名受清单白名单限制(清单没写 = 所有出站请求都被拒绝)。': 'Plugins are scripts placed in the local plugin directory; once the main switch is on they are actually executed.\nOnly turn on plugins you trust; the domains a plugin can reach are limited to the manifest allowlist (no allowlist = every outbound request is rejected).',
@@ -1219,7 +1220,6 @@ const Map<String, String> kEnStrings = <String, String>{
   '签到成功, 云贝 +{0}(累计 {1} 天)':
       'Check-in successful, cloud coins +{0} ({1} days total)',
   '简介': 'Bio',
-  '当前入口还没接入后端接口(未注入保存实现), 暂不生效': 'This entry is not wired to the backend yet (no save implementation injected), so it has no effect for now',
   '简介已保存': 'Bio saved',
   '粉丝': 'Followers',
   '粉丝 {0}': '{0} follower|{0} followers',

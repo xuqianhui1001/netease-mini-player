@@ -129,7 +129,7 @@ pub struct PlayerStateDto {
     pub duration_ms: u64,
     pub volume: f32,
     /// 当前源能否精确 seek。桌面边下边播(渐进播放)期为 false,
-    /// UI 据此禁用进度条并提示「缓存中, 暂不可跳转」(P-10)。
+    /// 渐进播放时仍可拖动，跳转目标由 pending_seek_ms 记录。
     /// Android 走 Media3, 不经过这里(通道 map 里没有这个键, Dart 侧默认 true)。
     pub seekable: bool,
     /// 最近一次 seek 失败的原因(None = 没失败过); 失败同时会打一条 warn 日志。
@@ -303,8 +303,6 @@ pub async fn play_track(
             let cancelled = || DOWNLOAD_EPOCH.load(Ordering::Acquire) != epoch;
             // 失败时 `done` 已置位, 播放线程会立刻收尾而不是干等; 这里把分类原因
             // (`[kind] detail`, 与 ProviderError 同一文本协议)打进日志便于现场取证。
-            // 注意: 渐进播放没有独立的"播放错误"字段可回传(codegen DTO 不在本车道改动面内),
-            // 所以 UI 侧表现为"这一首很快结束"; 下载到文件(Win/CLI)走的是有错误通道的 fetch。
             if let Err(e) = cache
                 .download_progressive_cancellable(&url, progressive, &cancelled)
                 .await

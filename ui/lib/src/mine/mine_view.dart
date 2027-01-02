@@ -119,8 +119,7 @@ class MineView extends StatefulWidget {
   /// 收藏的专辑(需登录). 缺省走 rust.subscribedAlbums.
   final Future<List<rust.AlbumItem>> Function()? loadAlbums;
 
-  /// 保存简介. 生产入口由 tab_builder 注入真实现(FFI updateSignature);
-  /// 为空时只弹输入框并提示"当前入口还没接入后端接口", 不伪造成功。
+  /// 不提供保存回调时，简介只读。
   final Future<void> Function(String signature)? saveSignature;
 
   @override
@@ -185,20 +184,12 @@ class _MineViewState extends State<MineView> {
     );
   }
 
-  /// 编辑简介: 生产入口由 tab_builder 注入 [saveSignature] 走真保存
-  /// (FFI updateSignature → Rust /api/user/profile/update)。
-  /// 仅在调用方未注入实现时弹安全提示, 不伪造成功。
-  Future<void> _editSignature() async {
+  Future<void> _editSignature(Future<void> Function(String) save) async {
     final text = await showAppDialog<String>(
       context,
       builder: (_) => _SignatureEditDialog(initial: _profile?.signature ?? ''),
     );
     if (text == null || !mounted) return;
-    final save = widget.saveSignature;
-    if (save == null) {
-      showToast(context, tr('当前入口还没接入后端接口(未注入保存实现), 暂不生效'));
-      return;
-    }
     try {
       await save(text);
       if (!mounted) return;
@@ -321,6 +312,7 @@ class _MineViewState extends State<MineView> {
           onTap: widget.onOpenMedals!,
         ),
     ];
+    final save = widget.saveSignature;
     return RefreshIndicator(
       onRefresh: () async {
         setState(() => _dataGeneration += 1);
@@ -363,7 +355,9 @@ class _MineViewState extends State<MineView> {
                     ? () => _openFollowList(widget.onOpenFolloweds)
                     : null,
                 // 简介并进昵称下方(用户反馈 6): 行内「编辑简介」, 不再单独一个区块
-                onEditSignature: widget.loggedIn ? _editSignature : null,
+                onEditSignature: save == null
+                    ? null
+                    : () => _editSignature(save),
               ),
               if (widget.loggedIn) ...[
                 const SizedBox(height: kCardGap),

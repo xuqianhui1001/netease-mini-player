@@ -128,7 +128,11 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('发现新版本弹窗: 标题 + 新特性公告 + 更新说明都在', (tester) async {
+  testWidgets('发现新版本弹窗: 公告和长说明可完整滚动，按钮不被挤出', (tester) async {
+    tester.view.physicalSize = const Size(360, 560);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final notes = '${'文' * 199}🎧更新说明末尾';
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -136,11 +140,11 @@ void main() {
             builder: (ctx) => TextButton(
               onPressed: () => showUpdateDialog(
                 ctx,
-                const UpdateInfo(
+                UpdateInfo(
                   latest: 'v0.39.0',
                   current: 'v0.38.8',
                   isNewer: true,
-                  notes: '例行修复',
+                  notes: '  $notes  ',
                   downloadUrl: 'https://example.com/a.apk',
                 ),
               ),
@@ -158,10 +162,15 @@ void main() {
     // 公告条目的第一条(用户语言, 与 GitHub release 正文分开维护)
     expect(find.text(kReleaseHighlights['v0.39.0']!.first), findsOneWidget);
     expect(find.text('更新说明'), findsOneWidget);
-    expect(find.text('例行修复'), findsOneWidget);
-    // 按钮不被长正文挤掉
-    expect(find.text('前往下载'), findsOneWidget);
-    expect(find.text('稍后'), findsOneWidget);
+    expect(find.text(notes), findsOneWidget);
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -20000),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(notes).hitTestable(), findsOneWidget);
+    expect(find.text('前往下载').hitTestable(), findsOneWidget);
+    expect(find.text('稍后').hitTestable(), findsOneWidget);
   });
 
   testWidgets('更新后公告弹窗: 知道了按钮紧凑，不挤占正文高度', (tester) async {

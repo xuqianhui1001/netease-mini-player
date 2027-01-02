@@ -62,8 +62,7 @@ extension CoverQualityX on CoverQuality {
 /// 点主窗口关闭按钮(或 Alt+F4)时的行为 —— 目前只有 Linux 桌面有第二条路径。
 ///
 /// 默认 [CloseBehavior.quit]: 与改造前完全一致("点关闭就退出"), 老配置读进来行为不变。
-/// Windows 端本轮**未实现**(窗口关闭仍是直接退出), 设置项在那边的文案必须如实说明,
-/// 见 desktop_shell.dart 的 [closeBehaviorSubtitle]。
+/// Windows 关闭窗口时退出，macOS 由系统管理窗口。
 enum CloseBehavior {
   /// 直接退出(杀进程, 播放停止)
   quit,

@@ -1672,32 +1672,35 @@ void main() {
     });
   }
 
-  testWidgets('搜索行 · 同 ID 的在队项不可播时不重排或误报已添加', (tester) async {
-    final ch = makeChannel();
-    await _pumpHome(tester, ch.handler);
-    addTearDown(() => _teardownHome(tester));
-    await PlaybackBridge.instance.playSongs([
-      fakeSong(id: 77),
-      fakeSong(id: 88, name: '原定下一首'),
-      fakeSong(id: 1, name: '旧版本', playable: false),
-    ], 0);
-    await _settle(tester);
-    await searchSongs(tester, 'short');
-    await playNextFromRow(tester, 'short-0', '行尾菜单');
-    expect(find.text('《short-0》暂无版权, 无法播放'), findsOneWidget);
-    expect(find.text('已添加到下一首播放'), findsNothing);
-    expect(playerBarData.value!.queueLength, 3);
-    expect(ch.plays, [77]);
-    final hint = settings.queueSwipeHintDismissed;
-    settings.queueSwipeHintDismissed = true;
-    addTearDown(() => settings.queueSwipeHintDismissed = hint);
-    playerBarActions.value!.onOpenQueue();
-    await _settle(tester, frames: 30);
-    expect(
-      tester.getTopLeft(find.text('旧版本')).dy,
-      greaterThan(tester.getTopLeft(find.text('原定下一首')).dy),
-    );
-  });
+  for (final beforeCurrent in [false, true]) {
+    testWidgets('搜索行 · 可播版本替换同 ID 旧灰行，旧行在当前曲之前=$beforeCurrent', (tester) async {
+      final ch = makeChannel();
+      await _pumpHome(tester, ch.handler);
+      addTearDown(() => _teardownHome(tester));
+      final old = fakeSong(id: 1, name: '旧版本', playable: false);
+      await PlaybackBridge.instance.playSongs([
+        if (beforeCurrent) old,
+        fakeSong(id: 77),
+        fakeSong(id: 88),
+        if (!beforeCurrent) old,
+      ], beforeCurrent ? 1 : 0);
+      await _settle(tester);
+      await searchSongs(tester, 'short');
+      await playNextFromRow(tester, 'short-0', '行尾菜单');
+      expect(find.text('《short-0》暂无版权, 无法播放'), findsNothing);
+      expect(find.text('已添加到下一首播放'), findsOneWidget);
+      expect(playerBarData.value!.queueLength, 3);
+      expect(playerBarData.value!.current!.id, BigInt.from(77));
+      expect(ch.plays, [77]);
+      playerBarActions.value!.onNext();
+      await _settle(tester);
+      expect(ch.plays, [77, 1]);
+      expect(playerBarData.value!.current!.name, 'short-0');
+      playerBarActions.value!.onNext();
+      await _settle(tester);
+      expect(ch.plays, [77, 1, 88]);
+    });
+  }
 
   testWidgets('队列菜单的下一首播放立即重排面板, 同 ID 的不同版本不重复入队', (tester) async {
     final ch = makeChannel();
@@ -2713,8 +2716,10 @@ void main() {
       expect(await tester.runAsync(cached), ids);
       final before = DailyRefresh.tick.value;
       gate.complete();
-      // 文件读写在真实事件循环, 不能只泵虚拟帧。
-      for (var i = 0; i < 30 && DailyRefresh.tick.value == before; i++) {
+      // 文件落盘后还要回到测试事件循环发布刷新信号，不能按固定帧数推断完成。
+      final wait = Stopwatch()..start();
+      final timeout = Duration(milliseconds: switched ? 300 : 5000);
+      while (DailyRefresh.tick.value == before && wait.elapsed < timeout) {
         await tester.pump(const Duration(milliseconds: 16));
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 10)),

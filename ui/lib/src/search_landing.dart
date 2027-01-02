@@ -53,14 +53,8 @@ class SearchLanding extends StatelessWidget {
   final List<String> history;
   final List<rust.HotSearchTerm> hot;
 
-  /// "猜你想搜"的候选词。
-  /// **生产侧只会给 1 个**(`SearchController.recommendedLimit = 1`, 官方默认/推荐搜索词);
-  /// 本视图仍按列表渲染, 上限只是一种防御性约束。
-  /// 空列表 = 没有任何可信候选, 整块(含标题)不渲染。
+  /// 按控制器提供的顺序展示；空列表隐藏整个区块。
   final List<RecommendedKeyword> recommended;
-
-  /// 候选格子的防御上限(实际由生产侧只给 1 个; 多给了也只显示这么多个)。
-  static const int _recommendedMaxCount = 4;
 
   final void Function(String keyword) onSelected;
   final VoidCallback onClearHistory;
@@ -130,8 +124,6 @@ class SearchLanding extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // 上限 4 个: 再多就把「搜索历史」挤下一屏, 且猜你想搜只要"提示感"
-    final candidates = recommended.take(_recommendedMaxCount).toList();
     // 字段是 public 的, 先提成本地变量才能做 null 提升
     final chartOpen = onOpenChartPlaylist;
     return ListView(
@@ -174,15 +166,13 @@ class SearchLanding extends StatelessWidget {
           ),
           const SizedBox(height: 12),
         ],
-        if (candidates.isNotEmpty) ...[
-          // 与「搜索历史」同一套格子(Wrap + ActionChip), 两块视觉一致;
-          // 2026-11 起候选是"多个 + 会更新", 不再是一张长期不变的卡片。
+        if (recommended.isNotEmpty) ...[
           SectionTitle(tr('猜你想搜')),
           Wrap(
             spacing: 8,
             runSpacing: 4,
             children: [
-              for (final item in candidates) _recommendedChip(scheme, item),
+              for (final item in recommended) _recommendedChip(scheme, item),
             ],
           ),
           const SizedBox(height: 12),

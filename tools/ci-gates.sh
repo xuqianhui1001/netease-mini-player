@@ -139,8 +139,7 @@ cmd_dart_format() {
 
 # 最优线(golden line): 不新增质量判据, 只把已有的质量资产数一遍并对基线判红/绿 ——
 # ① 接线完整性: 门禁子命令必须有真调用方; FFI 导出要么有 UI 调用点、要么白名单带理由
-# ② 回归棘轮: 用例数/视觉基线/覆盖率只许涨, 例外只许跌
-# 为什么它是门而不是脚本(365b067 的教训): 脚本躺着没人调 = 不存在; 这里接进 verify/CI/pre-push。
+# ② 视觉基线、接口覆盖与例外对比；源码里的测试声明数只看趋势和缺失。
 cmd_golden_line() {
   echo "+ python3 tools/golden-line.py selftest"
   python3 "$ROOT/tools/golden-line.py" selftest

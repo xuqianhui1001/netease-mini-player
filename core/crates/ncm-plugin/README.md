@@ -1,20 +1,7 @@
-# ncm-plugin —— QuickJS 音源插件宿主(切片 1 + 切片 2 全部 + 切片 3 LX 兼容层)
+# ncm-plugin —— QuickJS 音源插件宿主
 
-> **状态: 实验性, 缺省关闭**(设置 → 关于 → 「插件」页有入口, 但总开关缺省 false, 打开前不扫描不执行)。`Core::open` 会构造插件宿主
-> (`plugins::host::PluginHost`), 但**缺省不扫描**: 总开关在 `<data_dir>/plugin_host.json`
-> 的 `enabled`(缺省 false), 只有显式 `plugin_set_enabled(true)` 之后才会碰插件目录 ——
-> 所以改动本 crate 仍不改变 App 默认行为(不碰风控、不加包体风险)。
-> `ncm-ffi` 已导出状态/列表/失败/拒收/日志/启停/重扫/总开关/**导入(文本·文件·URL)**/**卸载**/
-> 路由判定一组函数(清单见 `ncm-ffi/src/api/plugin.rs`), 插件页已接出(导入弹层三来源 + 插件行卸载)。
-> **接缝已经落地**: 真实网络 transport 在
-> `ncm-service/src/plugins/`(`ReqwestTransport`, 复用 service 的 UA/超时/重试口径),
-> 落盘 storage 是本 crate 的 [`FileStorage`](src/storage.rs)(目录由宿主传入),
-> 目录扫描/启停是 `PluginManager`, 装配成 `Provider` 是 `PluginRegistry`
-> (键 = **插件 id**, 不是 `Provider::id()`, 原因见该文件头注释)。
-> **门禁**: `ncm-service` 现在依赖本 crate, 所以 `tools/ci-gates.sh` 的 rust-lint / rust-test
-> **按 workspace 全量跑**它(不再 `--exclude`, 独立门 `rust-plugin` 已删除 —— 同一口径只留一份)。
-> 接线条件(§11.C)与设计边界(「插件化三层」「插件契约 v1 草案」「M5 插件」)的原始记录已迁私有仓;
-> 记录里提到的 `platform/` 目录与 mpv 已作废, 以仓库现状为准。
+在设置 → 插件与音源管理插件。[宿主](../ncm-service/src/plugin/host.rs)默认关闭，打开总开关后才扫描目录。
+插件通过 [FFI](../ncm-ffi/src/api/plugin.rs) 接入[设置页](../../../ui/lib/src/settings/settings_plugins_page.dart)。
 
 实现分层:
 
@@ -27,7 +14,7 @@
 | `src/convert.rs` | 脚本 JSON -> `ncm-domain` 的 `StreamUrl` / `SearchPage`(纯函数) |
 | `src/worker.rs` | `ScriptProvider`: 专属线程 + `oneshot` 桥接,实现既有 `ncm_provider::Provider` |
 | `src/error.rs` | `PluginError` -> `ProviderError{kind,retryable,detail}` 映射 |
-| `src/manifest.rs` | 插件清单(`manifest.json`)纯数据 + 校验(可读错误, 不 panic); 目录管理在 `ncm-service/src/plugins/manager.rs` |
+| `src/manifest.rs` | 插件清单(`manifest.json`)纯数据 + 校验(可读错误, 不 panic); 目录管理在 `ncm-service/src/plugin/manager.rs` |
 
 ---
 
@@ -153,7 +140,7 @@ lx.on('search', (query) => Song[] | {songs, total?, hasMore?})
 |---|---|
 | `lx.on(name, handler)` / `lx.off(name)` | 注册/注销事件, 返回 `lx` |
 | `lx.EVENT_NAMES` | `{request, inited, musicUrl, search, updateAlert}`(字符串常量, 与 Melodia 的 `lx.EVENT_NAMES` 对齐) |
-| `lx.send(name, data)` | 脚本向宿主上报(当前只在宿主侧留痕, 接 UI 是后续切片) |
+| `lx.send(name, data)` | 脚本向宿主上报；`inited.sources` 也用于设置页的平台列表 |
 | `lx.log(...)` / `console.log/info/warn/error/debug` | 写宿主日志缓冲(`Provider::take_logs`) |
 | `lx.request(args)` / `lx.request(url, options?, callback?)` | **唯一**出站通道; 两种签名见下 |
 | `setTimeout(fn, ms, ...args)` / `clearTimeout(id)` | 宿主泵循环推进的定时器(精度 = 泵周期, **不建定时线程**); 一次调用结束即丢弃未到期任务 |
@@ -253,7 +240,7 @@ transport 层失败在沙箱链路里都只把文案交给脚本, 脚本不捕�
 | `version` | `主.次.修订`(可带 `-预发布`) |
 | `apiVersion` | 可选整数; 缺失 = 契约 v1 老清单按 `1` 处理. 必须在宿主支持的 `1..=1` 内, 否则**装载前就拒**, 文案带区间 |
 | `entry` | **单层文件名**, 以 `.js` 结尾, 不以点开头, 无分隔符/冒号 |
-| `permissions.lxEvents` | 只能取 `KNOWN_EVENTS`(`request/inited/musicUrl/search`), 不重复, ≤8 个 |
+| `permissions.lxEvents` | 只能取 `KNOWN_EVENTS`(`request/inited/musicUrl/lyric/search`), 不重复, ≤8 个 |
 | `permissions.requestDomains` | `host` 或 `*.host`, 不带 scheme/端口/路径, ≤16 个 |
 
 版本协商与失败计数都在 `PluginManager` 之上: `PluginManifest::validate` 里先过
@@ -305,40 +292,14 @@ cargo test -p ncm-plugin --manifest-path core/Cargo.toml --offline
 - JS fixture 在 `tests/fixtures/`(music_url / search / storage / budget / escape / md5 / loop / memory_bomb /
   lx_request_event / lx_lyric / lx_lyric_plain / lx_lyric_empty / lx_timer / lx_timer_hang)。
 
-**红 -> 绿实证**(必看):
+## 4. 应用内管理与路由
 
-1. 提交 `f5915b8`(红相): 沙箱未接 interrupt/内存上限, `cargo test -p ncm-plugin` 实测
-   `12 passed; 2 failed` —— `timeout_interrupts_infinite_loop` 以「守护时限 10s 内未返回」失败,
-   `memory_limit_stops_memory_bomb` 以 `expect_err` 拿到 `Ok` 失败;
-2. 下一提交(绿相): 接 `set_interrupt_handler` + `set_memory_limit` + `set_max_stack_size`,
-   同一批用例 `14 passed; 0 failed`(含超时/内存两类)。
+- [管理器](../ncm-service/src/plugin/manager.rs)支持粘贴脚本、本地文件和 HTTPS 导入。安装后手动启用；覆盖安装保留数据，卸载会删除该插件的数据。
+- [路由](../ncm-service/src/plugin/route.rs)按清单 ID 和请求能力选择插件。自动模式下只有一个符合条件的插件时使用它；没有或有多个候选时使用内置源。也可以显式选择。
+- 设置页显示启停状态、装载失败、平台声明和路由判定。拉取日志会取走当前批次，不重复显示。Android 和桌面使用同一套管理接口。
+- QuickJS 在进程内的独立线程运行，不是独立进程。
 
-超时/内存用例都在子线程里建引擎 + 外层 `recv_timeout` 守护, 即使预算失效也不会把 test 进程挂死。
-
----
-
-## 4. 未做项与后续切片
-
-| # | 事项 | 说明 |
-|---|---|---|
-| 1 | **插件管理层** | ✅ 切片 2 第二步已落目录扫描/启停/元信息(`PluginManager`, 清单 JSON 取代 `@name` 头注释); ✅ P3 已落**清单 `apiVersion` 版本协商**(纯函数 `manifest::check_api_version`, 区间 `1..=1`, 不兼容 ⇒ 拒绝装载 + 带区间文案)与**连续装载失败 3 次自动禁用**(计数落 `plugins-state.json` 的 `failures` 段, 成功一次清零, 重启仍禁用, 手动启用 = 显式重置, `--rescan` 不清计数); 仍**未接 FFI/UI 管理页** |
-| 2 | **导入/启停** | 启用/禁用 ✅(切片 2); **粘贴脚本文本导入 ✅(v0.34.4)**: 插件页「导入」弹层 → FFI `plugin_install_script` → `PluginManager::install_source`(先校验清单再 `write_atomic_private` 落盘, 失败不留文件; 导入不自动启用; 覆盖同名保留 `data/`)。✅ **文件 / URL 导入 + 卸载(v0.34.5)**: `install_file`(读本地文件, 上限 `MAX_SOURCE_BYTES` = 2 MiB, 非 UTF-8/超限按清单类错误拒)/ `install_url`(**只允许 https**, `SourceFetcher` 抽象 + 生产 `HttpsSourceFetcher` 复用 `ReqwestTransport` 的 UA/连接与整体超时, 重定向上限 3 跳且落地 URL 仍须 https, 非 2xx/超限/非 https **一律不落文件**)/ `uninstall`(id 走 `validate_id` 路径安全校验 → 只删 `<root>/<id>` 这一棵(含该插件 `data/`)→ 清 `enabled`/`failures` → 调用方把 `plugin_route.json` 的选择回 `auto`)。第三条入口由 FFI `plugin_install_file/plugin_install_url/plugin_uninstall` → 插件页「导入」弹层(三来源切换)与插件行「卸载」(二次确认)接出; 抓取失败是**唯一**可重试的管理层错误(`ManagerErrorKind::Network` -> `ProviderError{network, retryable: true}`) |
-| 3 | **插件管理页** | UI 车道; 本切片按要求不碰 UI |
-| 4 | ~~**真实网络 transport**~~ | ✅ 切片 2 第一步已落: `ncm-service::plugins::ReqwestTransport`(UA/连接超时/读超时/重试档位全部复用 `cache.rs` 口径); 只在插件宿主总开关打开时构造(切片 2 第五步) |
-| 5 | ~~**持久化 storage**~~ | ✅ 切片 2 第一步已落: `FileStorage`(0600 / 原子替换 / 坏文件当空); 目录由宿主传入, 接线路由仍待做 |
-| 6 | ~~**`songUrl` 上下文补齐**~~ | ✅ 切片 3 已落: `ncm_provider::SongUrlMeta`(`name/singer/album_name/album_id/interval/song_mid`)+ `SongUrlRequest::with_meta`; `ncm-ffi::song_url` 增加四个可选参数(`name/singer/album_name/interval`), Dart 三个取链点(`playback_coordinator` 预取与播放、`song_action_wiring` 下载)从 `SongDto` 带上真实字段; 内置 provider 不看这些字段 |
-| 7 | **FFI / 注册路由** | ✅ 切片 2 第四步已落 `ncm-service::plugins::PluginRegistry`(按插件 id 索引, 扫描/刷新/启停/失败隔离); ✅ 切片 2 第五步已接进 **Rust 侧 Core**: `plugins::host::PluginHost` 由 `Core::open` 构造, 暴露 `plugin_status/summaries/failures/rejected/ids/provider/enable/disable/rescan/set_enabled/set_root`, 错误一律 `ProviderError{kind,retryable,detail}`(唯一翻译点 `host::to_provider_error`), **缺省不扫描**(`<data_dir>/plugin_host.json` 的 `enabled` 缺省 false, 理由见 `host.rs` 头注释); ✅ 切片 2 第六步已导出到 `ncm-ffi`(`api/plugin.rs`: 8 个函数 + `PluginStatusDto`/`PluginSummaryDto`/`PluginFailureDto`/`PluginRejectedDto`/`PluginRescanDto`, 错误仍只经 `ProviderError -> FfiError` 一条口径, Android 目标返回空视图/`unsupported` 且编译通过); **仍缺**: Flutter 管理页, 以及路由层在产品链路优先用插件 provider(`ScriptProvider::id()` 恒为 `"script"`, 直接塞 `ncm_provider::ProviderRegistry` 会静默丢第二个插件) |
-| 8 | ~~**双端一致性**~~ | ✅ **2026-11-21 已接线**: Android 目标改 `rquickjs` 的 `bindgen` 特性(`ncm-plugin/Cargo.toml` 按 target 分段, 桌面仍吃预生成 bindings) + 新增 `tools/android-bindgen-env.sh`(NDK sysroot/libclang/CC/AR 注入) + `ncm-service` 撤 `cfg(not(android))` + `ncm-ffi` 撤平台分支(两端同一份实现) + CI/gradle 入口全接线。历史评估: 桌面(PC)侧全绿; **Android 已实测可行(2026-11-21, 未接线)**: `rquickjs-sys` 0.12.2/0.14.0 都不带 `*-linux-android` 预生成 bindings(`include!` 直接报缺文件), 但开 `bindgen` 特性 + `BINDGEN_EXTRA_CLANG_ARGS_<target>`(NDK sysroot) 后四个 quickjs `.c` 编过、`ncm-plugin` 副本 17.7s 链出 `aarch64-linux-android`/`x86_64-linux-android`, 真机(ELS-AN00/API31)跑通 eval·promise 泵·interrupt·32MB 内存炸弹。代价 ≈ +300KB/ABI + 构建机装 libclang。触发条件(三条全中)与四方案对比见私有仓的 Android 交叉编译审计记录(已迁私有仓) |
-| 9 | ~~**日志通道到 UI**~~ | ✅ 切片 3 已落(拉取式, 不做订阅/回放): `Provider::take_logs()` 默认空方法 + `ScriptProvider` 覆盖(取走语义) → `PluginHost::take_logs()` 按插件 id 分组 → FFI `plugin_logs()`(`Vec<PluginLogDto{id, lines}>`, Android 空视图) → 插件页「日志」段 `拉取日志` 按钮(在飞换行内 spinner, 与其它写入口共用 `_busy` 闸门, **不后台轮询**)。用例: service `take_logs_groups_by_plugin_and_drains`(装载期 `lx.log` 也在内 + 二次拉空) + Dart `plugin_page_test` 日志段一例 |
-| 10 | ~~**歌词能力**~~ | ✅ 2026-11-21: `LyricProvider::lyric` 真实现 —— 走与 `songUrl` 同一条 request 事件通路(`action:'lyric'`), 解析 `{lyric,tlyric}` / 纯字符串 / 空 payload(⇒ `unsupported` 回落内置) → `ncm_domain::Lyric`(`lrc` = 原文, `translated` = tlyric); `request` 注册同时声明 `Capability::Lyric`; 清单 `lxEvents` 接受 `lyric`。**逐字歌词(`rlyric/lxlyric`)** 仍不做(`word_lyric` 走 trait 默认 unsupported) |
-| 11 | **运行期进程外隔离** | 二期: 进程/沙箱子进程; 本切片只有线程内 QuickJS 沙箱 |
-| 12 | **`lx.crypto` / `lx.utils.zlib`** | `aesEncrypt/rsaEncrypt/randomBytes` 与 `zlib` 未实现(见 §5 的差异表); `buffer` codec 已在切片 3 落地 |
-
----
-
-## 5. 待验证项(不编造 LX 生态行为)
-
-以下是**我们没在本仓验证过**、因此只能按「已知信息 + 明确标注」处理的地方:
+## 5. LX 兼容性
 
 1. **`search` 事件在 LX 上游的调用形状**: 私有仓的 LX 插件调研记录 §7 记录 Melodia 沙箱(已迁私有仓)
    「只有 `musicUrl` 动作; 搜索/歌词走宿主自己的实现」——即上游 LX 的 `search` 契约未在本仓核实。
@@ -359,7 +320,7 @@ cargo test -p ncm-plugin --manifest-path core/Cargo.toml --offline
    (见 §1.6 与 `manifest::check_api_version`), 脚本头里的 `@apiVersion` 不作数。
 6. **`expireAt` 单位**: 按社区惯例当毫秒处理并折算成秒; 是否有脚本给秒级时间戳未统计。
 7. **静默降级 / 试听片段**: 上游 `freeTrialInfo` 非空 = 试听, 这属于网易云协议层(vendor)而不是
-   插件契约; 本切片只透传脚本给的 `isTrial`, 不做猜测。
+   插件契约; 宿主透传脚本提供的 `isTrial`。
 
 ---
 

@@ -17,8 +17,7 @@
 /// 为什么能力探测放在原生: 只有原生能查会话总线上的 org.kde.StatusNotifierWatcher、
 /// 也只有原生知道 dlopen 到没到 libayatana-appindicator3。Dart 侧不猜。
 ///
-/// 非 Linux 平台(Android/Windows)不调通道: Android 没有"关窗口"这回事, Windows 本轮
-/// 未实现 —— [bindSettings] 在非 Linux 上直接返回, 通道异常也一律吞掉(降级不崩)。
+/// [bindSettings] 只在 Linux 绑定托盘通道。
 library;
 
 import 'dart:async';
@@ -87,9 +86,7 @@ class TrayStatus {
       'closeToTray: $closeToTray, reason: $reason)';
 }
 
-/// 设置项副标题(纯函数, 便于单测断言"文案不撒谎")。
-///
-/// - 非 Linux: 明说"仅 Linux 生效", 不给用户"Windows 也能这样"的错觉;
+/// 关闭主窗口时的行为说明。
 /// - 选了直接退出: 说清与旧版一致;
 /// - 选了托盘且托盘可用: 说清"播放继续"这个核心价值;
 /// - 选了托盘但托盘不可用: 明说会降级成最小化到任务栏(而不是假装成功)。
@@ -99,7 +96,7 @@ String closeBehaviorSubtitle({
   required bool linux,
 }) {
   if (!linux) {
-    return tr('仅 Linux 桌面生效 · 本平台关闭窗口仍然是直接退出(Windows 端暂未实现)');
+    return tr('关闭窗口时退出应用并停止播放');
   }
   if (behavior == CloseBehavior.quit) {
     return tr('点关闭按钮 / Alt+F4 直接退出(与旧版一致), 同时停止播放');

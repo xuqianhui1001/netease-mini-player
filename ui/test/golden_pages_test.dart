@@ -528,6 +528,7 @@ Widget _minePage() => Scaffold(
   appBar: AppBar(title: const Text('我的')),
   body: MineView(
     loggedIn: true,
+    saveSignature: (_) async {},
     onLogin: () {},
     onOpenAccounts: () {},
     onOpenMessages: () {},

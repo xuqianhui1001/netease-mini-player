@@ -87,6 +87,8 @@ fn unlicensed_tracks_are_marked_unplayable() {
     assert_eq!(songs.len(), 2);
     assert!(!songs[0].playable);
     assert!(songs[1].playable);
+    assert!(privilege_playable(&json!({"st": 0, "pl": 0})));
+    assert!(privilege_playable(&json!({})));
 }
 
 #[test]

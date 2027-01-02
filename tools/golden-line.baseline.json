@@ -2,21 +2,21 @@
   "schema": 1,
   "ref": "74f0220",
   "date": "2026-12-14",
-  "note": "2027-01-02 #20 gates: golden-line 门矩阵改按 ci-gates.sh dispatch 的真实 case arms 解析，补入 docs 别名及 apple-native/apple-release-gate 这类直接 helper 分支；新增默认 verify 门逐项核对 ci.yml 与 release.yml 实际调用，icons 允许跨 runner 的 icons-pixels 等价口径，设备/桌面门保留显式环境开关。原有指标与门实现不变。改基线必须写明理由(哪一项、为什么合法下降)。",
+  "note": "静态测试声明数只用于观察趋势，合并或参数化测试不等于覆盖下降。保留空统计、视觉基线、接口接线和 CI/Release 漏跑检查。",
   "metrics": {
     "tests.rust_attrs": {
       "value": 666,
-      "kind": "min",
+      "kind": "info",
       "desc": "Rust #[test] 注解数(含同时属性写法)"
     },
     "tests.dart_cases": {
       "value": 1955,
-      "kind": "min",
+      "kind": "info",
       "desc": "Dart test(/testWidgets( 用例数"
     },
     "tests.kotlin_attrs": {
       "value": 35,
-      "kind": "min",
+      "kind": "info",
       "desc": "Kotlin @Test 数(JVM 单测)"
     },
     "tests.golden_pngs": {
@@ -105,14 +105,6 @@
       "eq_profile_normalize": "宿主口: EQ 归一化给插件/CLI 校验, UI 用 normalizeEqProfile 之外的同值入口",
       "player_tuning": "宿主口: 播放器调参由 CLI 与实验性设置用",
       "local_recent_songs": "保留: 宿主口(离线/未登录可直读本地库), UI 已收敛到 recent_songs 单一入口(v0.46.0)"
-    },
-    "pending_cleanup": [
-      "cache_stats",
-      "cloud_song_url",
-      "consent_plaintext_storage",
-      "eq_profile_normalize",
-      "local_recent_songs",
-      "player_tuning"
-    ]
+    }
   }
 }

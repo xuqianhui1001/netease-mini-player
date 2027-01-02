@@ -435,7 +435,13 @@ void main() {
   testWidgets('简介区块: 空时给明确文案 + 编辑入口', (tester) async {
     setTallView(tester);
     await tester.pumpWidget(
-      host(buildMine(loggedIn: true, profile: profileDetail())),
+      host(
+        buildMine(
+          loggedIn: true,
+          profile: profileDetail(),
+          saveSignature: (_) async {},
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -445,7 +451,7 @@ void main() {
     expect(find.text('编辑简介'), findsOneWidget);
   });
 
-  testWidgets('简介区块: 有签名时展示签名文本', (tester) async {
+  testWidgets('只读资料展示签名，不提供无法保存的编辑入口', (tester) async {
     setTallView(tester);
     await tester.pumpWidget(
       host(
@@ -456,33 +462,7 @@ void main() {
 
     expect(find.text('听歌就好'), findsOneWidget);
     expect(find.text('还没有填写简介'), findsNothing);
-    expect(find.text('编辑简介'), findsOneWidget);
-  });
-
-  // 需求 5: 后端(修改用户资料)接口未接入 ⇒ 弹输入框但不伪造成功
-  testWidgets('编辑简介: 点按钮弹输入框, 未接后端时如实提示', (tester) async {
-    setTallView(tester);
-    await tester.pumpWidget(
-      host(buildMine(loggedIn: true, profile: profileDetail(signature: '旧签名'))),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('编辑简介'));
-    await tester.pumpAndSettle();
-
-    // 输入框带出当前简介
-    expect(find.byType(TextField), findsOneWidget);
-    expect(
-      tester.widget<TextField>(find.byType(TextField)).controller?.text,
-      '旧签名',
-    );
-
-    await tester.enterText(find.byType(TextField), '新签名');
-    await tester.tap(find.text('保存'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(TextField), findsNothing, reason: '保存后弹窗关闭');
-    expect(find.textContaining('还没接入后端接口'), findsOneWidget);
+    expect(find.text('编辑简介'), findsNothing);
   });
 
   testWidgets('编辑简介: 注入 saveSignature 时真的保存并回填', (tester) async {
@@ -492,7 +472,7 @@ void main() {
       host(
         buildMine(
           loggedIn: true,
-          profile: profileDetail(),
+          profile: profileDetail(signature: '旧签名'),
           saveSignature: (signature) async => saved = signature,
         ),
       ),
@@ -501,10 +481,15 @@ void main() {
 
     await tester.tap(find.text('编辑简介'));
     await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller?.text,
+      '旧签名',
+    );
     await tester.enterText(find.byType(TextField), '新签名');
     await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
 
+    expect(find.byType(TextField), findsNothing);
     expect(saved, '新签名');
     expect(find.text('简介已保存'), findsOneWidget);
   });

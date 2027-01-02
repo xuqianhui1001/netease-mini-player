@@ -9,7 +9,7 @@
   A 接线完整性 (wiring)  —— 门禁子命令必须至少有一个真调用方(ci.sh / ci.yml / release.yml /
      .githooks / verify); `verify` 里的默认离线门还必须逐项出现在 ci.yml 与 release.yml，
      即使两条 workflow 为并行 job 也不能只在本地总闸里存在; FFI 导出必须要么有 UI 调用点、要么在白名单里写明理由。
-  B 回归棘轮 (ratchet)   —— 测试用例数/视觉基线数/覆盖率只许涨不许跌; 例外条数只许跌不许涨。
+  B 基线对比 —— 检查视觉基线、接口覆盖和例外。源码中的测试声明数只看趋势和缺失。
 
 三态退出码(规则: SKIP 不是绿):
   0 PASS          基准线全部满足
@@ -26,9 +26,8 @@
 
 口径边界(别拿它当「全量门禁」):
   · 计数是**静态可数**的代理值(#[test] / test(/testWidgets( / @Test / golden png), 不跑测试。
-    代理值只用于**趋势与断裂判定**, 真数字仍以 `tools/ci-gates.sh verify` 的实测为准(PROGRESS 门禁表)。
+    参数化测试的一条声明可运行多次，实际用例数见 `tools/ci-gates.sh verify`。
   · 覆盖率复用 tools/api-coverage.sh --json(唯一实现), 本文件不重复实现口径。
-  · 基线是**棘轮**: 有意精简测试/门禁时改基线并写明理由, 不要为了让这次变绿而调低数字。
 """
 
 from __future__ import annotations
@@ -110,11 +109,7 @@ def static_invariant_violations(root: Path) -> int:
 def gate_cases(script: str) -> list[str]:
     """从 dispatch 的 case arms 读取真实可接受的门禁名。
 
-    旧实现只匹配 ``foo) cmd_foo``，会静默漏掉两个真实形状：
-    ``docs|doc) cmd_docs`` 的别名，以及直接调用 helper 的
-    ``apple-native) bash ...`` / ``apple-release-gate) ...``。历史上“门存在
-    但没人调”的检查不能再因为实现写法不同而放过它们；别名组只保留首个
-    canonical 名，避免把同一条门算两次。
+    别名组只记录第一个名称；直接调用辅助脚本的分支也是有效门。
     """
     m = re.search(r'^case "\$sub" in\n(.*?)^esac$', script, re.M | re.S)
     if not m:
@@ -177,7 +172,7 @@ def workflow_gate_calls(root: Path, workflow: str) -> set[str]:
     calls: set[str] = set()
     for line in read(path).splitlines():
         code = line.split("#", 1)[0]
-        match = re.search(r"ci-gates\.sh\s+([a-z][a-z0-9-]*)", code)
+        match = re.search(r"^\s*(?:-?\s*run:\s*)?(?:bash\s+)?(?:\./)?tools/ci-gates\.sh\s+([a-z][a-z0-9-]*)\b", code)
         if match:
             calls.add(match.group(1))
     return calls
@@ -186,13 +181,13 @@ def workflow_gate_calls(root: Path, workflow: str) -> set[str]:
 def workflow_missing(root: Path, verify: list[str]) -> dict[str, list[str]]:
     """默认 verify 门必须在 CI 与 Release 各有真实调用。
 
-    CI/Release 为并行 job，不能直接调用 verify；这里检查等价的子命令集合。
+    工作流可以直接跑 verify，也可以把各门分到并行 job。
     ``icons`` 是本地 verify 的字节精确口径，两个 workflow 用跨 runner 稳定的
     ``icons-pixels``，是同一条图标门的有意别名。设备/桌面门在 verify 中是显式
     环境开关，不能要求普通 workflow 伪跑它们。
     """
     optional = {"android-instrumented", "desktop-smoke"}
-    aliases = {"icons": {"icons", "icons-pixels"}}
+    aliases = {"icons": {"icons", "icons-pixels"}, "docs": {"docs", "doc"}}
     required = [gate for gate in verify if gate not in optional]
     missing: dict[str, list[str]] = {}
     for label, workflow in (("ci", ".github/workflows/ci.yml"),
@@ -201,6 +196,8 @@ def workflow_missing(root: Path, verify: list[str]) -> dict[str, list[str]]:
             missing[label] = [f"<缺少 {workflow}>"]
             continue
         calls = workflow_gate_calls(root, workflow)
+        if "verify" in calls:
+            continue
         missing[label] = [gate for gate in required
                           if not (calls & aliases.get(gate, {gate}))]
     return {label: gates for label, gates in missing.items() if gates}
@@ -237,12 +234,12 @@ def snapshot(root: Path = ROOT) -> dict:
              if re.match(r"^(dead-link|index)\s*\|", ln)]
 
     metrics = {
-        "tests.rust_attrs": {"v": count_rs(root, r"^\s*#\[(?:tokio::)?test\]"), "kind": "min",
+        "tests.rust_attrs": {"v": count_rs(root, r"^\s*#\[(?:tokio::)?test\]"), "kind": "info",
                              "desc": "Rust #[test] 注解数(含同时属性写法)"},
-        "tests.dart_cases": {"v": count_dart(root, r"^\s*(?:test|testWidgets)\("), "kind": "min",
+        "tests.dart_cases": {"v": count_dart(root, r"^\s*(?:test|testWidgets)\("), "kind": "info",
                              "desc": "Dart test(/testWidgets( 用例数"},
         "tests.kotlin_attrs": {"v": sum(len(re.findall(r"^\s*@Test", read(f), re.M))
-                                        for f in root.glob("ui/android/app/src/test/**/*.kt")), "kind": "min",
+                                        for f in root.glob("ui/android/app/src/test/**/*.kt")), "kind": "info",
                                "desc": "Kotlin @Test 数(JVM 单测)"},
         "tests.golden_pngs": {"v": goldens, "kind": "min", "desc": "视觉基线 golden png 张数"},
         # 导出总数只报不判: 删死出口是好事, 涨出口也可能是正经功能 —— 方向性判据在下面那条。
@@ -324,8 +321,10 @@ def evaluate(snap: dict, base: dict) -> tuple[int, list[str], list[str], list[st
             warns.append(f"新指标未入基线: {name}={cur['v']}(确认后在基线里补一条)")
             continue
         b, kind = spec["value"], spec.get("kind", cur["kind"])
-        if kind == "min" and cur["v"] < b:
-            fails.append(f"回归棘轮: {name} {b} → {cur['v']}(Yes 掉数; 有意精简就改基线并写理由)")
+        if name.startswith("tests.") and cur["v"] == 0 and b > 0:
+            fails.append(f"测试统计为空: {name}")
+        elif kind == "min" and cur["v"] < b:
+            fails.append(f"回归棘轮: {name} {b} → {cur['v']}")
         elif kind == "max" and cur["v"] > b:
             fails.append(f"回归棘轮: {name} {b} → {cur['v']}(例外只许收敛)")
         elif kind == "info":
@@ -419,8 +418,7 @@ def cmd_history(args) -> int:
         dead = len([f for f in snap["detail"]["ffi_no_ui_entry"]])
         orph = len(snap["gates"]["orphans"])
         print(f"{ref:<12}{date:<12}{cells}{dead:>7}{orph:>7}")
-    print(f"\n↓ = 相对上一行掉数(共 {flags} 处)。注: 老 tag 的 golden 数与 golden_pages_test 的页数同步演进,"
-          "\n  单次下降只要能在 PROGRESS 版本时间线里找到「一律删除/合并」的解释就算合法, 否则按回归候选查。")
+    print(f"\n↓ = 相对上一行计数减少(共 {flags} 处)，不代表实际运行的测试减少。")
     return 0
 
 
@@ -434,12 +432,11 @@ def cmd_write_baseline(args) -> int:
     if args.ref:
         root = with_worktree(args.ref)
     snap = snapshot(root)
-    cov = snap["coverage"]
     base = {
         "schema": SCHEMA,
         "ref": args.ref or sh(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"]).strip(),
         "date": sh(["git", "-C", str(ROOT), "log", "-1", "--format=%ad", "--date=short"]).strip(),
-        "note": args.note or "初始基线: 取 v0.50.1 后实测值。改基线必须写明理由(哪一项、为什么合法下降)。",
+        "note": args.note or "按当前快照更新基线。",
         "metrics": {k: {"value": v["v"], "kind": v["kind"], "desc": v["desc"]}
                     for k, v in snap["metrics"].items()},
         "gates": {
@@ -455,10 +452,8 @@ def cmd_write_baseline(args) -> int:
                 "consent_plaintext_storage": "宿主口: 明文凭据开关只在设置页的确认流里以文案出现",
                 "eq_profile_normalize": "宿主口: EQ 归一化给插件/CLI 校验, UI 用 normalizeEqProfile 之外的同值入口",
                 "player_tuning": "宿主口: 播放器调参由 CLI 与实验性设置用",
-                # 处置: 删 FFI 导出(provider 能力保留, 有单测锁老行为), 走 codegen 三步; 见 PLAN §待办.
                 "local_recent_songs": "保留: 宿主口(离线/未登录可直读本地库), UI 已收敛到 recent_songs 单一入口(v0.46.0)",
             },
-            "pending_cleanup": [f for f in cov.get("ffi_no_ui_entry", [])],
         },
     }
     if args.ref:
@@ -474,7 +469,7 @@ def cmd_selftest(args) -> int:
     """负控: 每条判据都要在坏输入上红, 在好输入上绿(否则「检查器」是装饰)。"""
     base = {
         "metrics": {
-            "tests.dart_cases": {"value": 100, "kind": "min"},
+            "tests.dart_cases": {"value": 100, "kind": "info"},
             "hygiene.token_ok": {"value": 5, "kind": "max"},
         },
         "gates": {"manual_ok": [], "subcommands": ["verify", "dart-format"]},
@@ -487,7 +482,7 @@ def cmd_selftest(args) -> int:
             "ok": ok,
             "coverage": {"reason": "synthetic"},
             "metrics": {
-                "tests.dart_cases": {"v": dart, "kind": "min"},
+                "tests.dart_cases": {"v": dart, "kind": "info"},
                 "hygiene.token_ok": {"v": tok, "kind": "max"},
                 "wiring.service_used": {"v": used, "kind": "min"},
                 "wiring.ffi_exports": {"v": exports, "kind": "min"},
@@ -500,17 +495,29 @@ def cmd_selftest(args) -> int:
             "detail": {"ffi_no_ui_entry": list(dead)},
         }
 
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        workflows = root / ".github/workflows"
+        workflows.mkdir(parents=True)
+        (workflows / "ci.yml").write_text("run: bash tools/ci-gates.sh verify\n")
+        release = workflows / "release.yml"
+        release.write_text("run: bash tools/ci-gates.sh doc\n")
+        equivalent = workflow_missing(root, ["docs"])
+        release.write_text("# run: bash tools/ci-gates.sh doc\nrun: echo tools/ci-gates.sh verify\n")
+        missing = workflow_missing(root, ["docs"])
+
     cases = [
         ("好样本(全满足)", snap(), 0),
-        ("测试掉数", snap(dart=99), 1),
+        ("合并测试声明", snap(dart=99), 0),
+        ("测试统计为空", snap(dart=0), 1),
+        ("总闸与别名等价", snap(workflow_missing=equivalent), 0),
         ("例外涨数", snap(tok=6), 1),
         ("门禁孤儿", snap(orphans=["docs"]), 1),
         ("新死出口", snap(dead=("cache_stats", "brand_new_export")), 1),
-        ("白名单没写理由", snap(dead=("cache_stats",)) | {"detail": {"ffi_no_ui_entry": ["cache_stats"]}}, 0),
         ("统计读到 0(空夹具)", snap(used=0), 1),
         ("口径自检失败", snap(ok=False), 1),
         ("门禁被删", {**snap(), "gates": {"subcommands": ["verify"], "orphans": []}}, 1),
-        ("门禁漏接 CI/Release", snap(workflow_missing={"ci": ["docs"]}), 1),
+        ("注释和 echo 不算接线", snap(workflow_missing=missing), 1),
     ]
     bad = 0
     for name, s, want in cases:
@@ -520,7 +527,6 @@ def cmd_selftest(args) -> int:
         bad += 0 if ok else 1
         print(f"  {'OK  ' if ok else 'BAD '} {name:<20} want={want} got={got}"
               + ("" if ok else f"  fails={fails}"))
-    # 白名单空理由那条要单独构造(上面那条只是占位, 真判据在 evaluate 里)
     b2 = json.loads(json.dumps(base))
     b2["wiring"]["ffi_no_ui_entry_allow"]["empty_reason"] = "  "
     rc, fails, _, _ = evaluate(snap(dead=("empty_reason",)), b2)

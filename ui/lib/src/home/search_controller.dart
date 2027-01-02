@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart';
 
 import '../net_retry.dart' show friendlyError, retryNetwork;
@@ -7,22 +8,7 @@ import '../rust/api_all.dart' as rust;
 import '../search_exact_bar.dart';
 import '../search_landing.dart' show RecommendedKeyword;
 
-/// 搜索状态机(从 main.dart 的 `_HomePageState` 搬出, 2026-11 拆壳 S3)。
-///
-/// 搬什么: 综合搜索结果([bundle])、输入联想(卡片/精确实体/纯关键词)、
-/// 搜索历史、落地页热词与"猜你想搜"、请求代次 [_searchToken]、300ms 联想防抖、
-/// 搜索忙碌标志([busy]), 以及只为它们服务的方法(搜索/取消/历史/热词/防抖/
-/// 精确实体装配)。搬运动作逐行等价。
-///
-/// 不搬什么(**留在页面**):
-/// - `_error` / `_retryLast`(顶部错误横幅属于整页, 也服务于歌单/心动模式);
-/// - 歌单浏览态 `_libraryTitle`(搜索只是"离开"它);
-/// - 所有需要 BuildContext 的跳转(精确实体点开艺人/歌单/电台 = 页面的
-///   `_openExact*`), 以及输入框/焦点本身(仍由页面持有, 这里只借用)。
-///
-/// 语义原样保留: 请求代次 token 丢弃旧结果 / mounted 守卫(这里用 [_disposed],
-/// 页面 dispose 与本类 dispose 成对) / 300ms 防抖 / 常量空列表 /
-/// 搜索即离开歌单浏览态 / 联想结果要校验"输入词没变"。
+/// 管理搜索结果、输入联想、历史和落地页。页面持有输入框和焦点。
 class SearchController extends ChangeNotifier {
   SearchController({
     required this.text,
@@ -257,9 +243,6 @@ class SearchController extends ChangeNotifier {
 
   // ---------------- 「猜你想搜」候选池 ----------------
 
-  /// 候选上限 = **1**(只展示上游 API 返回的那一个词; 见 [recommendedLimit] 的字段注释)
-  static const int recommendedLimit = 1;
-
   /// 候选池的短 TTL: 进入搜索页时按需重新拉, 10 分钟内复用上次结果。
   ///
   /// 不能做成永久缓存 —— 官方的默认词/联想词是"最近在听什么"的反映,
@@ -303,14 +286,7 @@ class SearchController extends ChangeNotifier {
     } catch (_) {}
 
     if (_disposed) return;
-    // 新集合与当前展示一致就不替换, 避免进页面时无意义的重建/闪烁
-    final same =
-        next.length == _recommended.length &&
-        List<int>.generate(
-          next.length,
-          (i) => i,
-        ).every((i) => next[i] == _recommended[i]);
-    if (!same) _recommended = next;
+    if (!listEquals(next, _recommended)) _recommended = next;
     _recommendedFetchedAt = now();
     _recommendedLoading = false;
     notifyListeners();
