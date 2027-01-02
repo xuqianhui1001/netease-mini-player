@@ -11,8 +11,11 @@ else
   export JAVA_HOME="$ANDROID_DEV_ROOT/jdk"
   export ANDROID_HOME="$ANDROID_DEV_ROOT/sdk"
   export ANDROID_SDK_ROOT="$ANDROID_HOME"
-  export FLUTTER_ROOT="${FLUTTER_ROOT:-$HOME/flutter/sdks/3.50.1}"
-  export PATH="$FLUTTER_ROOT/bin:$JAVA_HOME/bin:$HOME/.cargo/bin:$ANDROID_HOME/platform-tools:$PATH"
+  # Flutter 不写死路径：优先用 PATH 上已解析到的 flutter，反推 FLUTTER_ROOT
+  if command -v flutter >/dev/null 2>&1; then
+    export FLUTTER_ROOT="${FLUTTER_ROOT:-$(cd "$(dirname "$(command -v flutter)")/.." && pwd)}"
+  fi
+  export PATH="${FLUTTER_ROOT:+$FLUTTER_ROOT/bin:}$JAVA_HOME/bin:$HOME/.cargo/bin:$ANDROID_HOME/platform-tools:$PATH"
 fi
 
 # ---- 本仓特有（不要上提到 dev-env）----
